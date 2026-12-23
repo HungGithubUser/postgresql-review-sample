@@ -52,10 +52,10 @@ index 45c5a03..0dc6ced 100644
          }
      }
 diff --git a/service/src/Orders.Api/Services/ShipmentWorker.cs b/service/src/Orders.Api/Services/ShipmentWorker.cs
-index bf23690..b13fc72 100644
+index bf23690..f999fc2 100644
 --- a/service/src/Orders.Api/Services/ShipmentWorker.cs
 +++ b/service/src/Orders.Api/Services/ShipmentWorker.cs
-@@ -19,25 +19,48 @@ public class LogMessageSender(ILogger<LogMessageSender> log) : IMessageSender
+@@ -19,25 +19,49 @@ public class LogMessageSender(ILogger<LogMessageSender> log) : IMessageSender
  
  public class ShipmentWorker(ShopDb db, IMessageSender sender)
  {
@@ -64,14 +64,15 @@ index bf23690..b13fc72 100644
 +
 +    /// <summary>Tries up to batchSize pending messages, one at a time. Returns how many it tried.</summary>
      public async Task<int> ProcessBatchAsync(int batchSize, CancellationToken ct = default)
-+    {
+     {
 +        var tried = 0;
 +        while (tried < batchSize && await ProcessNextAsync(ct)) tried++;
 +        return tried;
 +    }
 +
 +    private async Task<bool> ProcessNextAsync(CancellationToken ct)
-     {
++    {
++        db.ChangeTracker.Clear(); // another instance may have changed the row since we last read it
          await using var tx = await db.Database.BeginTransactionAsync(ct);
  
 -        // FOR UPDATE SKIP LOCKED: each instance locks the rows it takes, and the other
@@ -101,7 +102,7 @@ index bf23690..b13fc72 100644
 +        catch (Exception e) when (!ct.IsCancellationRequested)
 +        {
 +            // Try this one again later (1, 2, 4, ... minutes) and go on with the next message.
-+            message.LastError = e.Message;
++            message.LastError = e.Message.Replace("\0", ""); // PostgreSQL text cannot hold a NUL character
 +            message.NextAttemptAt = DateTime.UtcNow.AddMinutes(Math.Pow(2, message.Attempts - 1));
 +        }
  

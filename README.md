@@ -7,13 +7,13 @@ Start with [REPORT.md](REPORT.md). The service it belongs to: [PostgreSQL help f
 | 1 | More units sold than are in stock | 20 buyers got 10 units | 10 got them, 10 were told "out of stock" |
 | 2 | Checkout fails when the payment provider is slow | 40 of 120 checkouts failed | 0 of 120 failed |
 | 3 | Customers get the same message twice | 200 of 200 messages sent twice | 0 sent twice |
-| 4 | "My orders" page gets slower as orders grow | 98 to 391 ms per request (median) | 1.2 to 7.4 ms |
-| 5 | One message that cannot be sent stops the service | Stopped at 3 of 3 starts, 9 customers got the message 3 times | 0 stops, nobody got it twice |
+| 4 | "My orders" page gets slower as orders grow | 98 to 391 ms per page query (median) | 1.2 to 7.4 ms |
+| 5 | One message that cannot be sent stops the service | Stopped at 3 of 3 starts, 9 customers got the message 3 times | 0 stops, the other 19 got it once |
 | 6 | Customers who close the page while paying are charged, but the order stays unpaid | 10 of 10 | 0 of 10 |
 
 This repository is a sample of the work, not a client project. `service/` is a small order service
 written for this sample. Problems 1 to 4 were put in on purpose. Problems 5 and 6 were not: a later
-check of the sample found them. `REPORT.md` is the report a client would receive. Everything in the report can be reproduced with the commands below.
+check of the sample found them. `REPORT.md` is the report a client would receive. The numbers in the tables can be reproduced with the commands below. The report says where something was checked only once by hand.
 AI tools were used to write the service, the tests and the first draft of the report.
 
 ## What is here
@@ -29,7 +29,7 @@ AI tools were used to write the service, the tests and the first draft of the re
 ## Reproduce everything
 
 Needs Docker, the .NET 10 SDK, git and Node 20 or later. Port 55439 must be free
-(or set `PG_PORT`). Took eight to ten minutes here on a busy laptop.
+(for `node run.js` you can set `PG_PORT` instead). Took eight to ten minutes here on a busy laptop.
 
 ```
 node run.js
@@ -108,7 +108,7 @@ Run one test from `service/` with `dotnet test tests/Orders.Tests --filter F1` (
 
 ## Limits of this sample
 
-- The service and its problems were written for the sample. A real system is larger and its
+- The service was written for the sample. A real system is larger and its
   problems are not labelled.
 - The database runs on one laptop in Docker, and the laptop was busy with other work. Timings on a server will differ; the plans and the
   failure counts should not.

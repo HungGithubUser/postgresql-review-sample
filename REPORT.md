@@ -11,15 +11,15 @@ Six problems. Each has a test that fails before the fix and passes after, and ea
 | 1 | More units sold than are in stock | 20 buyers got 10 units | 10 got them, 10 were told "out of stock" | High |
 | 2 | Checkout fails when the payment provider is slow | 40 of 120 checkouts failed | 0 of 120 failed | High |
 | 3 | Customers get the same message twice | 200 of 200 messages sent twice | 0 sent twice | Medium |
-| 4 | "My orders" page gets slower as orders grow | 98 to 391 ms per request (median) | 1.2 to 7.4 ms | Medium |
-| 5 | One message that cannot be sent stops the service | Stopped at 3 of 3 starts, 9 customers got the message 3 times | 0 stops, nobody got it twice | High |
+| 4 | "My orders" page gets slower as orders grow | 98 to 391 ms per page query (median) | 1.2 to 7.4 ms | Medium |
+| 5 | One message that cannot be sent stops the service | Stopped at 3 of 3 starts, 9 customers got the message 3 times | 0 stops, the other 19 got it once | High |
 | 6 | Customers who close the page while paying are charged, but the order stays unpaid | 10 of 10 | 0 of 10 | High |
 
 Ranges are the lowest and highest of six runs, saved in `evidence/`. One number means all six runs gave it. The laptop was busy with other work, so the times are longer and vary more than on a quiet machine.
 
 Two more payment risks are open and not fixed here: see "Not fixed".
 
-Fix 5 first: one bad address takes the whole service down. Then 1, 2 and 6: they lose sales or take money for an order that stays unpaid. Fix 3 before running a second instance. Effort figures are estimates.
+Start with 3 and 5 together: one bad address takes the whole service down, and patch 0005 builds on 0003. Then 1, 2 and 6 (0006 builds on 0002): these problems oversell stock, lose sales or take money for an order that stays unpaid. Effort figures are estimates.
 
 ## Finding 1: stock is oversold when buyers arrive together
 
@@ -45,7 +45,7 @@ Fix 5 first: one bad address takes the whole service down. Then 1, 2 and 6: they
 
 **What the customer notices.** Two confirmations for one order.
 
-**Evidence.** `ShipmentWorker` selects pending messages, sends them, then marks them sent. Two instances select the same rows. Test `F3`: 200 pending messages, two instances. 400 sends, every message twice.
+**Evidence.** `ShipmentWorker` selects pending messages, sends them, then marks them sent. Two instances select the same rows. Test `F3`: 200 pending messages and two workers at once, as two instances would have. 400 sends, every message twice.
 
 **Fix.** `patches/0003`: select with `FOR UPDATE SKIP LOCKED` inside a transaction. After: 200 sends, none twice, none missed.
 
@@ -69,7 +69,7 @@ Fix 5 first: one bad address takes the whole service down. Then 1, 2 and 6: they
 
 **Fix.** `patches/0005`, on top of 0003: take, send and save one message at a time. A failed message is tried again after 1, 2, 4 and more minutes, ten times at most, with the error saved in the row (these waiting times and the limit were checked once by hand, not by a test in this repository). An error in the loop is logged and the loop goes on. After: 0 stops, the other 19 messages sent once each. With the lost connection, only the message being sent at that moment went out twice.
 
-**Effort.** About half a day. **Risk.** Medium. It adds three columns to `outbox_messages`; run the migration before the new code starts. A message that failed ten times stays unsent, so somebody must watch for those rows. Receivers should still accept a repeat.
+**Effort.** About half a day. **Risk.** Medium. It adds three columns to `outbox_messages`; run the migration before the new code starts. The tenth try comes about 8.5 hours after the first. After that the message stays unsent, so somebody must watch for those rows, above all after a long outage at the mail provider. Receivers should still accept a repeat.
 
 ## Finding 6: closing the page during payment leaves a charged order unpaid
 
@@ -90,7 +90,7 @@ Fix 5 first: one bad address takes the whole service down. Then 1, 2 and 6: they
 
 ## Not fixed
 
-- **Double charge. Priority: high, about half a day.** Two pay requests for the same order at the same moment can both reach the payment provider, before and after fix 2. The cure is an idempotency key sent to the provider.
+- **Double charge. Priority: high, about half a day.** Two pay requests for the same order at the same moment can both reach the payment provider, before and after fix 2. The cure is an idempotency key sent to the provider. Fix 6 does not prevent this: a customer who closes the page and pays again at once can still pay twice.
 - **Charged but not marked paid. Priority: high, about a day.** If the service stops or the update fails after the charge, the order stays "pending". Fix 6 covers only the closed page. With fix 2 the update needs a free connection of its own, so a full pool can now cause this too. A job that compares orders with the provider is needed.
 - **No index on `order_lines.product_id`. Priority: low, about 30 minutes.** Deleting one product took 1.6 seconds here (measured once), because PostgreSQL reads all 3,000,000 order lines to check that none uses it. It matters only if products are deleted; blocking new orders for a product is usually the better way.
 
