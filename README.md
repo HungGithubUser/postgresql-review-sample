@@ -7,7 +7,7 @@ Start with [REPORT.md](REPORT.md). The service it belongs to: [PostgreSQL help f
 | 1 | More units sold than are in stock | 20 buyers got 10 units | 10 got them, 10 were told "out of stock" |
 | 2 | Checkout fails when the payment provider is slow | 40 of 120 checkouts failed | 0 of 120 failed |
 | 3 | Customers get the same message twice | 200 of 200 messages sent twice | 0 sent twice |
-| 4 | "My orders" page gets slower as orders grow | 98 to 391 ms per page query (median) | 1.2 to 7.4 ms |
+| 4 | "My orders" page gets slower as orders grow | 41 to 391 ms per page query (median) | 0.7 to 7.4 ms |
 | 5 | One message that cannot be sent stops the service | Stopped at 3 of 3 starts, 9 customers got the message 3 times | 0 stops, the other 19 got it once |
 | 6 | Customers who close the page while paying are charged, but the order stays unpaid | 10 of 10 | 0 of 10 |
 
@@ -23,7 +23,7 @@ AI tools were used to write the service, the tests and the first draft of the re
 | `REPORT.md` | The report: six findings, what was checked and fine, what was not checked |
 | `service/` | ASP.NET Core (.NET 10), EF Core 10, Npgsql, PostgreSQL 18. The state before the fixes |
 | `patches/` | One small patch per finding |
-| `evidence/` | Saved output: test results and `EXPLAIN (ANALYZE, BUFFERS)`, three runs before and three after. `after-f4-index.txt` has the build time and size of the new index, `after-f4-failed-build.txt` shows what happens when that build fails. `evidence/earlier-run/` is an earlier full run. Both runs used a fresh clone of this repository |
+| `evidence/` | Saved output: test results and `EXPLAIN (ANALYZE, BUFFERS)`, three runs before and three after. `after-f4-index.txt` has the build time and size of the new index, `after-f4-failed-build.txt` shows what happens when that build fails. `evidence/earlier-run/` and `evidence/earlier-run-2/` are earlier full runs, made before two small corrections in patch 0005. Each run used a fresh clone of this repository. The ranges in the texts cover all three |
 | `run.js` | Runs everything and checks the numbers against `expected-ranges.json` |
 
 ## Reproduce everything

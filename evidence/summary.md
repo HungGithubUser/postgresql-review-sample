@@ -8,11 +8,11 @@
 | F1 | confirmed | 20 | 10 | yes |
 | F1 | stockLeft | 9 | 0 | yes |
 | F2 | failed | 40 | 0 | yes |
-| F2 | seconds | 16.2 to 16.4 | 4.1 to 4.2 | yes |
+| F2 | seconds | 16 to 16.2 | 4.1 to 4.2 | yes |
 | F2 | paid | 80 | 120 | yes |
 | F3 | sentTwice | 200 | 0 | yes |
 | F3 | neverSent | 0 | 0 | yes |
-| F4 | medianMs | 130.4 to 213.2 | 1.2 to 4.4 | yes |
+| F4 | medianMs | 41.3 to 87.8 | 0.7 to 0.9 | yes |
 | F4 | readsWholeTable | true | false | yes |
 | F5a | serviceStops | 3 | 0 | yes |
 | F5a | repeatedSends | 18 | 0 | yes |

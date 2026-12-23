@@ -1,0 +1,12 @@
+Index of patch 0004, dropped and built again after the tests
+Timing is on.
+DROP INDEX
+Time: 27.320 ms
+CREATE INDEX
+Time: 2509.679 ms (00:02.510)
+Timing is off.
+ index_size | table_size 
+------------+------------
+ 60 MB      | 176 MB
+(1 row)
+

@@ -1,0 +1,21 @@
+{"finding":"F1","measurement":{"stock":10,"buyers":20,"confirmed":20,"oversold":10,"stockLeft":9}}
+{"finding":"F4","measurement":{"medianMs":213.2,"slowestMs":600.4,"readsWholeTable":true}}
+{"finding":"F2","measurement":{"checkouts":120,"poolSize":20,"providerDelaySeconds":4,"failed":40,"paid":80,"seconds":16.4,"firstError":"The connection pool has been exhausted, either raise \u0027Max Pool Size\u0027 (currently 20) or \u0027Timeout\u0027 (currently 15 seconds) in your connection string."}}
+{"finding":"F6","measurement":{"customers":10,"answeredBeforeClosing":0,"charged":10,"markedPaid":0,"chargedNotPaid":10}}
+{"finding":"F5b","measurement":{"messages":20,"starts":3,"serviceStops":1,"sends":40,"repeatedSends":20,"neverSent":0}}
+{"finding":"F5a","measurement":{"messages":20,"refusedMessages":1,"starts":3,"serviceStops":3,"sends":27,"repeatedSends":18,"neverSent":10,"refused":3}}
+{"finding":"F3","measurement":{"messages":200,"instances":2,"sends":400,"sentTwice":200,"neverSent":0}}
+{"finding":"F5b","measurement":{"messages":20,"starts":3,"serviceStops":1,"sends":40,"repeatedSends":20,"neverSent":0}}
+{"finding":"F5a","measurement":{"messages":20,"refusedMessages":1,"starts":3,"serviceStops":3,"sends":27,"repeatedSends":18,"neverSent":10,"refused":3}}
+{"finding":"F2","measurement":{"checkouts":120,"poolSize":20,"providerDelaySeconds":4,"failed":40,"paid":80,"seconds":16.3,"firstError":"The connection pool has been exhausted, either raise \u0027Max Pool Size\u0027 (currently 20) or \u0027Timeout\u0027 (currently 15 seconds) in your connection string."}}
+{"finding":"F1","measurement":{"stock":10,"buyers":20,"confirmed":20,"oversold":10,"stockLeft":9}}
+{"finding":"F4","measurement":{"medianMs":130.4,"slowestMs":213.9,"readsWholeTable":true}}
+{"finding":"F6","measurement":{"customers":10,"answeredBeforeClosing":0,"charged":10,"markedPaid":0,"chargedNotPaid":10}}
+{"finding":"F3","measurement":{"messages":200,"instances":2,"sends":400,"sentTwice":200,"neverSent":0}}
+{"finding":"F4","measurement":{"medianMs":181.3,"slowestMs":321,"readsWholeTable":true}}
+{"finding":"F6","measurement":{"customers":10,"answeredBeforeClosing":0,"charged":10,"markedPaid":0,"chargedNotPaid":10}}
+{"finding":"F2","measurement":{"checkouts":120,"poolSize":20,"providerDelaySeconds":4,"failed":40,"paid":80,"seconds":16.2,"firstError":"The connection pool has been exhausted, either raise \u0027Max Pool Size\u0027 (currently 20) or \u0027Timeout\u0027 (currently 15 seconds) in your connection string."}}
+{"finding":"F1","measurement":{"stock":10,"buyers":20,"confirmed":20,"oversold":10,"stockLeft":9}}
+{"finding":"F5b","measurement":{"messages":20,"starts":3,"serviceStops":1,"sends":40,"repeatedSends":20,"neverSent":0}}
+{"finding":"F5a","measurement":{"messages":20,"refusedMessages":1,"starts":3,"serviceStops":3,"sends":27,"repeatedSends":18,"neverSent":10,"refused":3}}
+{"finding":"F3","measurement":{"messages":200,"instances":2,"sends":400,"sentTwice":200,"neverSent":0}}

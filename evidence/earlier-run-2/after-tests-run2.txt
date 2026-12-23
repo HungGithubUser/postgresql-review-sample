@@ -1,0 +1,15 @@
+$ dotnet test service/tests/Orders.Tests   (after the patches, run 2)
+  Passed Orders.Tests.F3_DuplicateMessageTests.Two_instances_of_the_worker_send_each_message_once [4 s]
+  Passed Orders.Tests.F6_ClosedPageTests.A_customer_who_closes_the_page_during_the_charge_still_gets_a_paid_order [3 s]
+  Passed Orders.Tests.F2_PoolExhaustionTests.A_slow_payment_provider_does_not_use_up_the_connection_pool [4 s]
+  Passed Orders.Tests.CheckedAndFineTests.Other_frequent_queries_use_an_index(sql: "SELECT * FROM orders WHERE id = 1234567") [6 ms]
+  Passed Orders.Tests.CheckedAndFineTests.Other_frequent_queries_use_an_index(sql: "SELECT * FROM outbox_messages WHERE sent_at IS NUL"···) [3 ms]
+  Passed Orders.Tests.CheckedAndFineTests.Other_frequent_queries_use_an_index(sql: "SELECT * FROM order_lines WHERE order_id = 1234567") [2 ms]
+  Passed Orders.Tests.CheckedAndFineTests.Stock_cannot_go_below_zero_in_the_database [4 ms]
+  Passed Orders.Tests.CheckedAndFineTests.An_order_that_fails_half_way_leaves_nothing_behind [117 ms]
+  Passed Orders.Tests.F4_OrderHistoryTests.My_orders_page_does_not_read_the_whole_orders_table [50 ms]
+  Passed Orders.Tests.F5_FailedSendTests.A_lost_database_connection_does_not_stop_the_service_or_repeat_the_batch [15 s]
+  Passed Orders.Tests.F5_FailedSendTests.One_message_that_cannot_be_sent_does_not_stop_the_service_or_repeat_the_others [15 s]
+  Passed Orders.Tests.F1_StockOversellTests.Twenty_buyers_cannot_reserve_more_than_the_ten_units_in_stock [143 ms]
+Total tests: 12
+     Passed: 12

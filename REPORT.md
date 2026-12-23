@@ -11,7 +11,7 @@ Six problems. Each has a test that fails before the fix and passes after, and ea
 | 1 | More units sold than are in stock | 20 buyers got 10 units | 10 got them, 10 were told "out of stock" | High |
 | 2 | Checkout fails when the payment provider is slow | 40 of 120 checkouts failed | 0 of 120 failed | High |
 | 3 | Customers get the same message twice | 200 of 200 messages sent twice | 0 sent twice | Medium |
-| 4 | "My orders" page gets slower as orders grow | 98 to 391 ms per page query (median) | 1.2 to 7.4 ms | Medium |
+| 4 | "My orders" page gets slower as orders grow | 41 to 391 ms per page query (median) | 0.7 to 7.4 ms | Medium |
 | 5 | One message that cannot be sent stops the service | Stopped at 3 of 3 starts, 9 customers got the message 3 times | 0 stops, the other 19 got it once | High |
 | 6 | Customers who close the page while paying are charged, but the order stays unpaid | 10 of 10 | 0 of 10 | High |
 
@@ -35,7 +35,7 @@ Start with 3 and 5 together: one bad address takes the whole service down, and p
 
 **What the customer notices.** On a busy day, checkout hangs for 15 seconds and then fails.
 
-**Evidence.** `CheckoutService.PayAsync` opens a transaction, calls the payment provider, then commits. A database connection is held during the whole network call, and the pool has 20. Other requests share those 20; that was not tested. Test `F2`: 120 checkouts at once, provider answering in 4 seconds. 40 failed with "The connection pool has been exhausted", 80 were paid, and the run took 16.2 to 16.4 seconds.
+**Evidence.** `CheckoutService.PayAsync` opens a transaction, calls the payment provider, then commits. A database connection is held during the whole network call, and the pool has 20. Other requests share those 20; that was not tested. Test `F2`: 120 checkouts at once, provider answering in 4 seconds. 40 failed with "The connection pool has been exhausted", 80 were paid, and the run took 16.0 to 16.4 seconds.
 
 **Fix.** `patches/0002`: read the order, call the provider with no connection held, then mark the order paid with one short statement. After: 0 failed, 120 paid, 4.1 to 4.5 seconds.
 
@@ -55,11 +55,11 @@ Start with 3 and 5 together: one bad address takes the whole service down, and p
 
 **What the customer notices.** Nothing at first, then a slower page as orders pile up.
 
-**Evidence.** There is no index on `orders.customer_id`. `EXPLAIN (ANALYZE, BUFFERS)` shows a parallel scan of all 2,000,000 rows: about 22,600 pages read to return 20 rows, 107 to 253 ms in the database.
+**Evidence.** There is no index on `orders.customer_id`. `EXPLAIN (ANALYZE, BUFFERS)` shows a parallel scan of all 2,000,000 rows: about 22,600 pages read to return 20 rows, 35 to 253 ms in the database.
 
-**Fix.** `patches/0004`: an index on `(customer_id, created_at DESC)`, built with `CREATE INDEX CONCURRENTLY` so orders can still be written meanwhile. After: 26 pages read, 0.19 to 1.5 ms in the database.
+**Fix.** `patches/0004`: an index on `(customer_id, created_at DESC)`, built with `CREATE INDEX CONCURRENTLY` so orders can still be written meanwhile. After: 26 pages read, 0.11 to 1.5 ms in the database.
 
-**Effort.** About 30 minutes. **Risk.** Low. The index took 2.5 to 2.6 seconds to build here and uses 60 MB beside a 176 MB table. It adds some cost to writes, not measured. If the build fails, PostgreSQL leaves an invalid index that queries do not use. The next migrate then stops with "already exists" and does not record the migration as done. Run `DROP INDEX CONCURRENTLY ix_orders_customer_id_created_at` and migrate again. Tested by cancelling the build: `evidence/after-f4-failed-build.txt`.
+**Effort.** About 30 minutes. **Risk.** Low. The index took 1.1 to 2.6 seconds to build here and uses 60 MB beside a 176 MB table. It adds some cost to writes, not measured. If the build fails, PostgreSQL leaves an invalid index that queries do not use. The next migrate then stops with "already exists" and does not record the migration as done. Run `DROP INDEX CONCURRENTLY ix_orders_customer_id_created_at` and migrate again. Tested by cancelling the build: `evidence/after-f4-failed-build.txt`.
 
 ## Finding 5: one message that cannot be sent stops the service
 

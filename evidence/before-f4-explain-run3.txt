@@ -1,25 +1,25 @@
 $ docker exec -i pg-sample-report psql -U orders -d orders -X -q < service/sql/order-history.sql   (before the patches, run 3)
-                                                               QUERY PLAN                                                                
------------------------------------------------------------------------------------------------------------------------------------------
- Limit  (cost=33958.52..33960.85 rows=20 width=29) (actual time=111.946..116.364 rows=20.00 loops=1)
-   Buffers: shared hit=15760 read=6853
-   ->  Gather Merge  (cost=33958.52..33970.17 rows=100 width=29) (actual time=111.943..116.357 rows=20.00 loops=1)
+                                                               QUERY PLAN                                                               
+----------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=34005.30..34007.63 rows=20 width=29) (actual time=42.993..47.053 rows=20.00 loops=1)
+   Buffers: shared hit=15733 read=6912
+   ->  Gather Merge  (cost=34005.30..34017.07 rows=101 width=29) (actual time=42.990..47.047 rows=20.00 loops=1)
          Workers Planned: 2
          Workers Launched: 2
-         Buffers: shared hit=15760 read=6853
-         ->  Sort  (cost=32958.50..32958.60 rows=42 width=29) (actual time=104.261..104.264 rows=15.33 loops=3)
+         Buffers: shared hit=15733 read=6912
+         ->  Sort  (cost=33005.28..33005.38 rows=42 width=29) (actual time=39.592..39.594 rows=17.00 loops=3)
                Sort Key: created_at DESC
-               Sort Method: quicksort  Memory: 27kB
-               Buffers: shared hit=15760 read=6853
-               Worker 0:  Sort Method: quicksort  Memory: 26kB
-               Worker 1:  Sort Method: top-N heapsort  Memory: 27kB
-               ->  Parallel Seq Scan on orders o  (cost=0.00..32957.36 rows=42 width=29) (actual time=1.858..104.044 rows=34.67 loops=3)
+               Sort Method: top-N heapsort  Memory: 27kB
+               Buffers: shared hit=15733 read=6912
+               Worker 0:  Sort Method: quicksort  Memory: 27kB
+               Worker 1:  Sort Method: quicksort  Memory: 26kB
+               ->  Parallel Seq Scan on orders o  (cost=0.00..33004.16 rows=42 width=29) (actual time=1.598..39.502 rows=34.67 loops=3)
                      Filter: (customer_id = 4242)
                      Rows Removed by Filter: 666762
-                     Buffers: shared hit=15684 read=6853
+                     Buffers: shared hit=15657 read=6912
  Planning:
    Buffers: shared hit=94
- Planning Time: 1.592 ms
- Execution Time: 116.587 ms
+ Planning Time: 0.388 ms
+ Execution Time: 47.122 ms
 (20 rows)
 
