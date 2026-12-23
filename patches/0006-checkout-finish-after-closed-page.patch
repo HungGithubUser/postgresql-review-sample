@@ -1,0 +1,24 @@
+diff --git a/service/src/Orders.Api/Services/CheckoutService.cs b/service/src/Orders.Api/Services/CheckoutService.cs
+index aefa6e1..8d1733b 100644
+--- a/service/src/Orders.Api/Services/CheckoutService.cs
++++ b/service/src/Orders.Api/Services/CheckoutService.cs
+@@ -27,7 +27,9 @@ public class CheckoutService(ShopDb db, IPaymentGateway gateway)
+         var order = await db.Orders.AsNoTracking().SingleAsync(o => o.Id == orderId, ct);
+         if (order.Status != "pending") return false;
+ 
+-        var reference = await gateway.ChargeAsync(order.Id, order.TotalCents, ct);
++        // ct is cancelled when the customer closes the page. From here on money can move,
++        // so the charge and the "paid" mark run to the end whatever the customer does.
++        var reference = await gateway.ChargeAsync(order.Id, order.TotalCents, CancellationToken.None);
+ 
+         // A short statement on a fresh connection. "status = pending" keeps a second
+         // request for the same order from marking it paid twice.
+@@ -37,7 +39,7 @@ public class CheckoutService(ShopDb db, IPaymentGateway gateway)
+             .ExecuteUpdateAsync(s => s
+                 .SetProperty(o => o.Status, "paid")
+                 .SetProperty(o => o.PaidAt, paidAt)
+-                .SetProperty(o => o.PaymentReference, reference), ct);
++                .SetProperty(o => o.PaymentReference, reference), CancellationToken.None);
+         return updated == 1;
+     }
+ }

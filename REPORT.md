@@ -1,10 +1,10 @@
 # PostgreSQL review of the order service: sample report
 
-**This is a sample.** The service in `service/` was written for this report and problems 1 to 4 were put in on purpose. Problem 5 was not: a later check of the sample found it. It is not a client's system. AI tools were used to write the service, the tests and the first draft of this text. Every number was measured on one laptop: PostgreSQL 18 in Docker, .NET 10, EF Core 10, 2,000,000 seeded orders. `README.md` shows how to repeat it.
+**This is a sample.** The service in `service/` was written for this report. Problems 1 to 4 were put in on purpose. Problems 5 and 6 were not: a later check of the sample found them. It is not a client's system. AI tools were used to write the service, the tests and the first draft of this text. Every number was measured on one laptop: PostgreSQL 18 in Docker, .NET 10, EF Core 10, 2,000,000 seeded orders. `README.md` shows how to repeat it.
 
 ## Summary
 
-Five problems. Each has a test that fails before the fix and passes after, and each fix is one patch in `patches/`.
+Six problems. Each has a test that fails before the fix and passes after, and each fix is one patch in `patches/`.
 
 | # | What the customer notices | Before | After | Priority |
 |---|---|---|---|---|
@@ -13,12 +13,13 @@ Five problems. Each has a test that fails before the fix and passes after, and e
 | 3 | Customers get the same message twice | 200 of 200 messages sent twice | 0 sent twice | Medium |
 | 4 | "My orders" page gets slower as orders grow | 32 to 69 ms per request (median) | 1.0 to 1.6 ms | Medium |
 | 5 | One message that cannot be sent stops the service | Stopped at 3 of 3 starts, 9 customers got the message 3 times | 0 stops, nobody got it twice | High |
+| 6 | Customers who close the page while paying are charged, but the order stays unpaid | 10 of 10 | 0 of 10 | High |
 
 Ranges are the lowest and highest of six runs, saved in `evidence/`. One number means all six runs gave it.
 
 Two more payment risks are open and not fixed here: see "Not fixed".
 
-Fix 5 first: one bad address takes the whole service down. Then 1 and 2: they lose sales. Fix 3 before running a second instance. Effort figures are estimates.
+Fix 5 first: one bad address takes the whole service down. Then 1, 2 and 6: they lose sales or take money for an order that stays unpaid. Fix 3 before running a second instance. Effort figures are estimates.
 
 ## Finding 1: stock is oversold when buyers arrive together
 
@@ -70,6 +71,16 @@ Fix 5 first: one bad address takes the whole service down. Then 1 and 2: they lo
 
 **Effort.** About half a day. **Risk.** Medium. It adds three columns to `outbox_messages`; run the migration before the new code starts. A message that failed ten times stays unsent, so somebody must watch for those rows. Receivers should still accept a repeat.
 
+## Finding 6: closing the page during payment leaves a charged order unpaid
+
+**What the customer notices.** The payment is slow, so they close the page. The money is gone and the order still says "pending". They may pay again.
+
+**Evidence.** When the page closes, ASP.NET Core cancels the request's `CancellationToken`. `CheckoutService.PayAsync` passes that token to the charge and to the update after it. So the code stops waiting for the provider's answer and never marks the order paid. Test `F6` sends 10 payments over real connections to a provider that charges at once and answers after 1 second, and closes the connections in between. 10 charged, 0 marked paid. Fix 2 alone does not change this.
+
+**Fix.** `patches/0006`, on top of 0002: the charge and the update no longer stop when the page closes. After: 10 charged, 10 marked paid.
+
+**Effort.** About 1 hour. **Risk.** Low. The charge no longer ends with the request, so the real provider client needs its own time limit.
+
 ## Checked and found fine
 
 - An order, its lines and its confirmation message are saved in one transaction (read in the code). A test makes the second line fail and no order is left behind.
@@ -80,7 +91,7 @@ Fix 5 first: one bad address takes the whole service down. Then 1 and 2: they lo
 ## Not fixed
 
 - **Double charge. Priority: high, about half a day.** Two pay requests for the same order at the same moment can both reach the payment provider, before and after fix 2. The cure is an idempotency key sent to the provider.
-- **Charged but not marked paid. Priority: high, about a day.** If the service stops or the update fails after the charge, the order stays "pending". With fix 2 the update needs a free connection of its own, so a full pool can now cause this too. A job that compares orders with the provider is needed.
+- **Charged but not marked paid. Priority: high, about a day.** If the service stops or the update fails after the charge, the order stays "pending". Fix 6 covers only the closed page. With fix 2 the update needs a free connection of its own, so a full pool can now cause this too. A job that compares orders with the provider is needed.
 - **No index on `order_lines.product_id`. Priority: low, about 30 minutes.** Deleting one product took about 1.6 seconds here, because PostgreSQL reads all 3,000,000 order lines to check that none uses it. It matters only if products are deleted; blocking new orders for a product is usually the better way.
 
 ## Not checked

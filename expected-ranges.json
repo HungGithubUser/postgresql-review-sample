@@ -6,7 +6,8 @@
     "F3": { "sentTwice": [20, 200] },
     "F4": { "medianMs": [15, 500], "readsWholeTable": [true, true] },
     "F5a": { "serviceStops": [3, 3], "repeatedSends": [18, 18], "neverSent": [10, 10] },
-    "F5b": { "serviceStops": [1, 1], "repeatedSends": [20, 20] }
+    "F5b": { "serviceStops": [1, 1], "repeatedSends": [20, 20] },
+    "F6": { "charged": [10, 10], "chargedNotPaid": [10, 10] }
   },
   "after": {
     "F1": { "oversold": [0, 0], "confirmed": [10, 10], "stockLeft": [0, 0] },
@@ -14,6 +15,7 @@
     "F3": { "sentTwice": [0, 0], "neverSent": [0, 0] },
     "F4": { "medianMs": [0, 15], "readsWholeTable": [false, false] },
     "F5a": { "serviceStops": [0, 0], "repeatedSends": [0, 0], "neverSent": [0, 0] },
-    "F5b": { "serviceStops": [0, 0], "repeatedSends": [0, 1], "neverSent": [0, 0] }
+    "F5b": { "serviceStops": [0, 0], "repeatedSends": [0, 1], "neverSent": [0, 0] },
+    "F6": { "charged": [10, 10], "chargedNotPaid": [0, 0] }
   }
 }
