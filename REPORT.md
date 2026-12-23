@@ -57,7 +57,7 @@ Fix 1 and 2 first: they lose sales. Fix 3 before running a second instance. Effo
 
 **Fix.** `patches/0004`: an index on `(customer_id, created_at DESC)`, built with `CREATE INDEX CONCURRENTLY` so orders can still be written meanwhile. After: 26 pages read, 0.09 to 0.23 ms in the database.
 
-**Effort.** About 30 minutes. **Risk.** Low. The index took 1.2 seconds to build here and uses 60 MB beside a 176 MB table. It adds some cost to writes, not measured.
+**Effort.** About 30 minutes. **Risk.** Low. The index took 1.2 seconds to build here and uses 60 MB beside a 176 MB table. It adds some cost to writes, not measured. If the build fails, PostgreSQL leaves an invalid index that queries do not use. The next migrate then stops with "already exists" and does not record the migration as done. Run `DROP INDEX CONCURRENTLY ix_orders_customer_id_created_at` and migrate again. Tested by cancelling the build: `evidence/after-f4-failed-build.txt`.
 
 ## Checked and found fine
 

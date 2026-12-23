@@ -77,6 +77,29 @@ function measure(phase, serviceDir) {
   return fs.readFileSync(jsonl, 'utf8').trim().split('\n').map((l) => JSON.parse(l));
 }
 
+// Patch 0004: a build that fails must not be recorded as done by the next migrate.
+function failedIndexBuild(serviceDir) {
+  const index = 'ix_orders_customer_id_created_at', file = '002_orders_customer_index.sql';
+  const psql = (sql) => dk(['exec', container, 'psql', '-U', 'orders', '-d', 'orders', '-X', '-q', '-A', '-t', '-c', sql]).stdout.trim();
+  const out = [], states = [];
+  const migrate = (title, connection) => {
+    const r = sh('dotnet', ['run', '--no-build', '--project', path.join(serviceDir, 'src', 'Orders.Api'), '--', 'migrate'], { allowFail: true, env: { ORDERS_DB: connection } });
+    const error = (r.stderr.match(/PostgresException[^:]*: (.*)/) || [])[1];
+    const valid = psql(`SELECT coalesce((SELECT CASE WHEN indisvalid THEN 'valid' ELSE 'invalid' END FROM pg_index WHERE indexrelid = to_regclass('${index}')), 'missing')`);
+    const recorded = psql(`SELECT count(*) FROM schema_migrations WHERE name = '${file}'`) === '1';
+    states.push(`${r.status === 0 ? 'ok' : 'failed'}, ${valid}, ${recorded ? 'recorded' : 'not recorded'}`);
+    out.push(title, `  migrate: ${r.status === 0 ? 'ok' : 'failed: ' + error}`, `  index: ${valid}`, `  migration recorded as applied: ${recorded ? 'yes' : 'no'}`, '');
+  };
+  psql(`DROP INDEX ${index}`);
+  psql(`DELETE FROM schema_migrations WHERE name = '${file}'`);
+  migrate('1. The build is cancelled after 0.3 seconds (statement_timeout)', db + ';Options=-c statement_timeout=300');
+  migrate('2. Migrate again', db);
+  psql(`DROP INDEX CONCURRENTLY ${index}`);
+  migrate(`3. DROP INDEX CONCURRENTLY ${index}, then migrate again`, db);
+  fs.writeFileSync(path.join(evidence, 'after-f4-failed-build.txt'), 'Patch 0004 when the index build fails\n\n' + out.join('\n'));
+  return states.join(' / ') === 'failed, invalid, not recorded / failed, invalid, not recorded / ok, valid, recorded';
+}
+
 function summarise(all) {
   const expected = JSON.parse(fs.readFileSync(path.join(root, 'expected-ranges.json'), 'utf8'));
   let ok = true;
@@ -108,9 +131,10 @@ function summarise(all) {
   };
   const tb = tests('before'), ta = tests('after');
   const testsOk = tb.every((x) => x === '5 passed, 4 failed') && ta.every((x) => x === '9 passed, 0 failed');
-  ok = ok && testsOk;
+  ok = ok && testsOk && all.indexRetryOk;
   out.push('', `Tests before the patches: ${tb.join(' / ')} (expected 5 passed, 4 failed).`,
-    `Tests after the patches: ${ta.join(' / ')} (expected 9 passed, 0 failed).`, '', ok ? 'RESULT: PASS' : 'RESULT: FAIL', '');
+    `Tests after the patches: ${ta.join(' / ')} (expected 9 passed, 0 failed).`,
+    `A failed index build is not recorded as done, and works after the drop: ${all.indexRetryOk ? 'yes' : 'NO'}.`, '', ok ? 'RESULT: PASS' : 'RESULT: FAIL', '');
   fs.writeFileSync(path.join(evidence, 'summary.md'), out.join('\n'));
   console.log(out.join('\n'));
   return ok;
@@ -144,7 +168,10 @@ function main() {
   const built = dk(['exec', '-i', container, 'psql', '-U', 'orders', '-d', 'orders', '-X', '-v', 'ON_ERROR_STOP=1'], { input: sql + '\n' });
   fs.writeFileSync(path.join(evidence, 'after-f4-index.txt'), 'Index of patch 0004, dropped and built again after the tests\n' + built.stdout);
 
-  process.exitCode = summarise({ before, after }) ? 0 : 1;
+  say('make the index build fail, then migrate again');
+  const indexRetryOk = failedIndexBuild(path.join(work, 'after', 'service'));
+
+  process.exitCode = summarise({ before, after, indexRetryOk }) ? 0 : 1;
 }
 
 main();

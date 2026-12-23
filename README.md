@@ -21,7 +21,7 @@ AI tools were used to write the service, the tests and the first draft of the re
 | `REPORT.md` | The report: four findings, what was checked and fine, what was not checked |
 | `service/` | ASP.NET Core (.NET 10), EF Core 10, Npgsql, PostgreSQL 18. The state before the fixes |
 | `patches/` | One small patch per finding |
-| `evidence/` | Saved output: test results and `EXPLAIN (ANALYZE, BUFFERS)`, three runs before and three after. `after-f4-index.txt` has the build time and size of the new index. `evidence/earlier-run/` is an earlier full run. Both runs used a fresh clone of this repository |
+| `evidence/` | Saved output: test results and `EXPLAIN (ANALYZE, BUFFERS)`, three runs before and three after. `after-f4-index.txt` has the build time and size of the new index, `after-f4-failed-build.txt` shows what happens when that build fails. `evidence/earlier-run/` is an earlier full run. Both runs used a fresh clone of this repository |
 | `run.js` | Runs everything and checks the numbers against `expected-ranges.json` |
 
 ## Reproduce everything
@@ -39,7 +39,9 @@ It starts PostgreSQL 18 in a container named `pg-sample-report`, creates the tab
 1. runs the tests three times on the service as it is (4 of 9 fail, one per finding),
 2. copies the service to `.work/after`, applies the four patches and the new migration,
 3. runs the tests three times again (all 9 pass),
-4. saves the query plan for finding 4 each time, and writes `evidence/summary.md`.
+4. saves the query plan for finding 4 each time,
+5. makes the index build of patch 0004 fail, and checks that the next migrate does not record it as done,
+6. writes `evidence/summary.md`.
 
 The last line is `RESULT: PASS` when every number is inside `expected-ranges.json`.
 Remove the container afterwards with `node run.js down`.
