@@ -1,0 +1,114 @@
+diff --git a/service/src/Orders.Api/Db/migrations/003_outbox_attempts.sql b/service/src/Orders.Api/Db/migrations/003_outbox_attempts.sql
+new file mode 100644
+index 0000000..04e33c0
+--- /dev/null
++++ b/service/src/Orders.Api/Db/migrations/003_outbox_attempts.sql
+@@ -0,0 +1,5 @@
++-- Run this before the new code starts. Adding these columns does not rewrite the table.
++ALTER TABLE outbox_messages
++    ADD COLUMN attempts        integer NOT NULL DEFAULT 0,
++    ADD COLUMN next_attempt_at timestamptz,
++    ADD COLUMN last_error      text;
+diff --git a/service/src/Orders.Api/Entities.cs b/service/src/Orders.Api/Entities.cs
+index d26cc8d..927283b 100644
+--- a/service/src/Orders.Api/Entities.cs
++++ b/service/src/Orders.Api/Entities.cs
+@@ -54,4 +54,7 @@ public class OutboxMessage
+     public string Payload { get; set; } = "";
+     public DateTime CreatedAt { get; set; }
+     public DateTime? SentAt { get; set; }
++    public int Attempts { get; set; }
++    public DateTime? NextAttemptAt { get; set; }
++    public string? LastError { get; set; }
+ }
+diff --git a/service/src/Orders.Api/Program.cs b/service/src/Orders.Api/Program.cs
+index 45c5a03..0dc6ced 100644
+--- a/service/src/Orders.Api/Program.cs
++++ b/service/src/Orders.Api/Program.cs
+@@ -38,17 +38,23 @@ app.Run();
+ public record CreateOrderRequest(long CustomerId, List<NewOrderLine> Lines);
+ 
+ /// <summary>Sends pending customer messages every two seconds. Every running instance has one.</summary>
+-public class OutboxPump(IServiceScopeFactory scopes) : BackgroundService
++public class OutboxPump(IServiceScopeFactory scopes, ILogger<OutboxPump> log) : BackgroundService
+ {
+     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+     {
+         while (!stoppingToken.IsCancellationRequested)
+         {
+-            using (var scope = scopes.CreateScope())
++            try
+             {
++                using var scope = scopes.CreateScope();
+                 var worker = scope.ServiceProvider.GetRequiredService<ShipmentWorker>();
+                 while (await worker.ProcessBatchAsync(20, stoppingToken) > 0) { }
+             }
++            catch (Exception e) when (!stoppingToken.IsCancellationRequested)
++            {
++                // An error that leaves ExecuteAsync stops the whole service, not only this loop.
++                log.LogError(e, "Sending messages failed. Trying again in two seconds.");
++            }
+             await Task.Delay(TimeSpan.FromSeconds(2), stoppingToken);
+         }
+     }
+diff --git a/service/src/Orders.Api/Services/ShipmentWorker.cs b/service/src/Orders.Api/Services/ShipmentWorker.cs
+index bf23690..b13fc72 100644
+--- a/service/src/Orders.Api/Services/ShipmentWorker.cs
++++ b/service/src/Orders.Api/Services/ShipmentWorker.cs
+@@ -19,25 +19,48 @@ public class LogMessageSender(ILogger<LogMessageSender> log) : IMessageSender
+ 
+ public class ShipmentWorker(ShopDb db, IMessageSender sender)
+ {
+-    /// <summary>Sends up to batchSize pending messages. Returns how many it sent.</summary>
++    private const int MaxAttempts = 10;
++
++    /// <summary>Tries up to batchSize pending messages, one at a time. Returns how many it tried.</summary>
+     public async Task<int> ProcessBatchAsync(int batchSize, CancellationToken ct = default)
++    {
++        var tried = 0;
++        while (tried < batchSize && await ProcessNextAsync(ct)) tried++;
++        return tried;
++    }
++
++    private async Task<bool> ProcessNextAsync(CancellationToken ct)
+     {
+         await using var tx = await db.Database.BeginTransactionAsync(ct);
+ 
+-        // FOR UPDATE SKIP LOCKED: each instance locks the rows it takes, and the other
+-        // instances skip those rows instead of sending them too.
+-        var batch = await db.OutboxMessages
+-            .FromSql($"SELECT * FROM outbox_messages WHERE sent_at IS NULL ORDER BY id LIMIT {batchSize} FOR UPDATE SKIP LOCKED")
+-            .ToListAsync(ct);
++        // FOR UPDATE SKIP LOCKED: each instance locks the row it takes, and the other
++        // instances skip that row instead of sending it too.
++        var now = DateTime.UtcNow;
++        var message = (await db.OutboxMessages
++            .FromSql($"""
++                SELECT * FROM outbox_messages
++                WHERE sent_at IS NULL AND attempts < {MaxAttempts} AND (next_attempt_at IS NULL OR next_attempt_at <= {now})
++                ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED
++                """)
++            .ToListAsync(ct)).SingleOrDefault();
++        if (message is null) return false;
+ 
+-        foreach (var message in batch)
++        message.Attempts++;
++        try
+         {
+             await sender.SendAsync(message, ct);
+             message.SentAt = DateTime.UtcNow;
+         }
++        catch (Exception e) when (!ct.IsCancellationRequested)
++        {
++            // Try this one again later (1, 2, 4, ... minutes) and go on with the next message.
++            message.LastError = e.Message;
++            message.NextAttemptAt = DateTime.UtcNow.AddMinutes(Math.Pow(2, message.Attempts - 1));
++        }
+ 
++        // Saved per message, so a later failure cannot undo a message that was sent.
+         await db.SaveChangesAsync(ct);
+         await tx.CommitAsync(ct);
+-        return batch.Count;
++        return true;
+     }
+ }

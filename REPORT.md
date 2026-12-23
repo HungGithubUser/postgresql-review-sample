@@ -1,10 +1,10 @@
 # PostgreSQL review of the order service: sample report
 
-**This is a sample.** The service in `service/` was written for this report and its four problems were put in on purpose. It is not a client's system. AI tools were used to write the service, the tests and the first draft of this text. Every number was measured on one laptop: PostgreSQL 18 in Docker, .NET 10, EF Core 10, 2,000,000 seeded orders. `README.md` shows how to repeat it.
+**This is a sample.** The service in `service/` was written for this report and problems 1 to 4 were put in on purpose. Problem 5 was not: a later check of the sample found it. It is not a client's system. AI tools were used to write the service, the tests and the first draft of this text. Every number was measured on one laptop: PostgreSQL 18 in Docker, .NET 10, EF Core 10, 2,000,000 seeded orders. `README.md` shows how to repeat it.
 
 ## Summary
 
-Four problems. Each has a test that fails before the fix and passes after, and each fix is one small patch in `patches/`.
+Five problems. Each has a test that fails before the fix and passes after, and each fix is one patch in `patches/`.
 
 | # | What the customer notices | Before | After | Priority |
 |---|---|---|---|---|
@@ -12,12 +12,13 @@ Four problems. Each has a test that fails before the fix and passes after, and e
 | 2 | Checkout fails when the payment provider is slow | 40 of 120 checkouts failed | 0 of 120 failed | High |
 | 3 | Customers get the same message twice | 200 of 200 messages sent twice | 0 sent twice | Medium |
 | 4 | "My orders" page gets slower as orders grow | 32 to 69 ms per request (median) | 1.0 to 1.6 ms | Medium |
+| 5 | One message that cannot be sent stops the service | Stopped at 3 of 3 starts, 9 customers got the message 3 times | 0 stops, nobody got it twice | High |
 
 Ranges are the lowest and highest of six runs, saved in `evidence/`. One number means all six runs gave it.
 
 Two more payment risks are open and not fixed here: see "Not fixed".
 
-Fix 1 and 2 first: they lose sales. Fix 3 before running a second instance. Effort figures are estimates.
+Fix 5 first: one bad address takes the whole service down. Then 1 and 2: they lose sales. Fix 3 before running a second instance. Effort figures are estimates.
 
 ## Finding 1: stock is oversold when buyers arrive together
 
@@ -47,7 +48,7 @@ Fix 1 and 2 first: they lose sales. Fix 3 before running a second instance. Effo
 
 **Fix.** `patches/0003`: select with `FOR UPDATE SKIP LOCKED` inside a transaction. After: 200 sends, none twice, none missed.
 
-**Effort.** About 1 hour. **Risk.** Medium. The fix keeps one connection and transaction open while up to 20 messages are sent, the pattern finding 2 warns about. It is acceptable for one worker per instance, not for many. If an instance dies mid-batch, that batch is sent again later, so receivers should accept a repeat.
+**Effort.** About 1 hour. **Risk.** Medium. The fix keeps one connection and transaction open while up to 20 messages are sent, the pattern finding 2 warns about. It is acceptable for one worker per instance, not for many. If an instance dies mid-batch, that batch is sent again later. Fix 5 changes both: it holds the transaction for one message at a time, so at most one message repeats.
 
 ## Finding 4: the "my orders" page reads the whole orders table
 
@@ -58,6 +59,16 @@ Fix 1 and 2 first: they lose sales. Fix 3 before running a second instance. Effo
 **Fix.** `patches/0004`: an index on `(customer_id, created_at DESC)`, built with `CREATE INDEX CONCURRENTLY` so orders can still be written meanwhile. After: 26 pages read, 0.09 to 0.23 ms in the database.
 
 **Effort.** About 30 minutes. **Risk.** Low. The index took 1.2 seconds to build here and uses 60 MB beside a 176 MB table. It adds some cost to writes, not measured. If the build fails, PostgreSQL leaves an invalid index that queries do not use. The next migrate then stops with "already exists" and does not record the migration as done. Run `DROP INDEX CONCURRENTLY ix_orders_customer_id_created_at` and migrate again. Tested by cancelling the build: `evidence/after-f4-failed-build.txt`.
+
+## Finding 5: one message that cannot be sent stops the service
+
+**What the customer notices.** The shop goes down. Some customers get the same confirmation again and again, others get none.
+
+**Evidence.** `ShipmentWorker` marks a batch as sent only after the last message. If one send fails, the marks of the messages before it are lost. The error also leaves `OutboxPump`, and .NET then [stops the whole service](https://learn.microsoft.com/dotnet/core/compatibility/core-libraries/6.0/hosting-exception-handling). Test `F5` runs the whole service with 20 waiting messages, and the provider refuses the tenth. The service stopped at each of 3 starts. Messages 1 to 9 went out 3 times each, messages 11 to 20 never. A second test drops the database connections once during a batch: the service stopped, and all 20 messages went out twice. Fix 3 alone does not change either result.
+
+**Fix.** `patches/0005`, on top of 0003: take, send and save one message at a time. A failed message is tried again after 1, 2, 4 and more minutes, ten times at most, with the error saved in the row (these waiting times and the limit were checked once by hand, not by a test in this repository). An error in the loop is logged and the loop goes on. After: 0 stops, the other 19 messages sent once each. With the lost connection, only the message being sent at that moment went out twice.
+
+**Effort.** About half a day. **Risk.** Medium. It adds three columns to `outbox_messages`; run the migration before the new code starts. A message that failed ten times stays unsent, so somebody must watch for those rows. Receivers should still accept a repeat.
 
 ## Checked and found fine
 

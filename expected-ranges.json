@@ -4,12 +4,16 @@
     "F1": { "oversold": [1, 10] },
     "F2": { "failed": [20, 60], "seconds": [14, 25] },
     "F3": { "sentTwice": [20, 200] },
-    "F4": { "medianMs": [15, 500], "readsWholeTable": [true, true] }
+    "F4": { "medianMs": [15, 500], "readsWholeTable": [true, true] },
+    "F5a": { "serviceStops": [3, 3], "repeatedSends": [18, 18], "neverSent": [10, 10] },
+    "F5b": { "serviceStops": [1, 1], "repeatedSends": [20, 20] }
   },
   "after": {
     "F1": { "oversold": [0, 0], "confirmed": [10, 10], "stockLeft": [0, 0] },
     "F2": { "failed": [0, 0], "paid": [120, 120], "seconds": [3.9, 10] },
     "F3": { "sentTwice": [0, 0], "neverSent": [0, 0] },
-    "F4": { "medianMs": [0, 15], "readsWholeTable": [false, false] }
+    "F4": { "medianMs": [0, 15], "readsWholeTable": [false, false] },
+    "F5a": { "serviceStops": [0, 0], "repeatedSends": [0, 0], "neverSent": [0, 0] },
+    "F5b": { "serviceStops": [0, 0], "repeatedSends": [0, 1], "neverSent": [0, 0] }
   }
 }

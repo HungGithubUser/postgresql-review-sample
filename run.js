@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Reproduces the sample report: starts PostgreSQL, seeds it, measures the service before
-// and after the four patches, and checks the numbers against expected-ranges.json.
+// and after the five patches, and checks the numbers against expected-ranges.json.
 //
 //   node run.js          everything (about 4 minutes)
 //   node run.js down     remove the database container
@@ -111,7 +111,7 @@ function summarise(all) {
     return typeof u[0] === 'number' ? `${Math.min(...u)} to ${Math.max(...u)}` : u.join(', ');
   };
   const inside = (vals, b) => !b || vals.every((v) => (typeof v === 'boolean' ? v === b[0] : v >= b[0] && v <= b[1]));
-  for (const f of ['F1', 'F2', 'F3', 'F4']) {
+  for (const f of ['F1', 'F2', 'F3', 'F4', 'F5a', 'F5b']) {
     const keys = [...new Set([...Object.keys(expected.before[f]), ...Object.keys(expected.after[f])])];
     for (const k of keys) {
       const vb = all.before.filter((m) => m.finding === f).map((m) => m.measurement[k]);
@@ -130,10 +130,10 @@ function summarise(all) {
     return r;
   };
   const tb = tests('before'), ta = tests('after');
-  const testsOk = tb.every((x) => x === '5 passed, 4 failed') && ta.every((x) => x === '9 passed, 0 failed');
+  const testsOk = tb.every((x) => x === '5 passed, 6 failed') && ta.every((x) => x === '11 passed, 0 failed');
   ok = ok && testsOk && all.indexRetryOk;
-  out.push('', `Tests before the patches: ${tb.join(' / ')} (expected 5 passed, 4 failed).`,
-    `Tests after the patches: ${ta.join(' / ')} (expected 9 passed, 0 failed).`,
+  out.push('', `Tests before the patches: ${tb.join(' / ')} (expected 5 passed, 6 failed).`,
+    `Tests after the patches: ${ta.join(' / ')} (expected 11 passed, 0 failed).`,
     `A failed index build is not recorded as done, and works after the drop: ${all.indexRetryOk ? 'yes' : 'NO'}.`, '', ok ? 'RESULT: PASS' : 'RESULT: FAIL', '');
   fs.writeFileSync(path.join(evidence, 'summary.md'), out.join('\n'));
   console.log(out.join('\n'));

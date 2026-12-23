@@ -8,17 +8,18 @@ Start with [REPORT.md](REPORT.md). The service it belongs to: [PostgreSQL help f
 | 2 | Checkout fails when the payment provider is slow | 40 of 120 checkouts failed | 0 of 120 failed |
 | 3 | Customers get the same message twice | 200 of 200 messages sent twice | 0 sent twice |
 | 4 | "My orders" page gets slower as orders grow | 32 to 69 ms per request (median) | 1.0 to 1.6 ms |
+| 5 | One message that cannot be sent stops the service | Stopped at 3 of 3 starts, 9 customers got the message 3 times | 0 stops, nobody got it twice |
 
 This repository is a sample of the work, not a client project. `service/` is a small order service
-written for this sample, with four problems put in on purpose. `REPORT.md` is the report a client
-would receive. Everything in the report can be reproduced with the commands below.
+written for this sample. Problems 1 to 4 were put in on purpose. Problem 5 was not: a later
+check of the sample found it. `REPORT.md` is the report a client would receive. Everything in the report can be reproduced with the commands below.
 AI tools were used to write the service, the tests and the first draft of the report.
 
 ## What is here
 
 | Path | What |
 |---|---|
-| `REPORT.md` | The report: four findings, what was checked and fine, what was not checked |
+| `REPORT.md` | The report: five findings, what was checked and fine, what was not checked |
 | `service/` | ASP.NET Core (.NET 10), EF Core 10, Npgsql, PostgreSQL 18. The state before the fixes |
 | `patches/` | One small patch per finding |
 | `evidence/` | Saved output: test results and `EXPLAIN (ANALYZE, BUFFERS)`, three runs before and three after. `after-f4-index.txt` has the build time and size of the new index, `after-f4-failed-build.txt` shows what happens when that build fails. `evidence/earlier-run/` is an earlier full run. Both runs used a fresh clone of this repository |
@@ -36,9 +37,9 @@ node run.js
 It starts PostgreSQL 18 in a container named `pg-sample-report`, creates the tables, seeds
 20,000 customers, 2,000,000 orders and 3,000,000 order lines, then:
 
-1. runs the tests three times on the service as it is (4 of 9 fail, one per finding),
-2. copies the service to `.work/after`, applies the four patches and the new migration,
-3. runs the tests three times again (all 9 pass),
+1. runs the tests three times on the service as it is (6 of 11 fail: two for finding 5, one for each other finding),
+2. copies the service to `.work/after`, applies the five patches and the two new migrations,
+3. runs the tests three times again (all 11 pass),
 4. saves the query plan for finding 4 each time,
 5. makes the index build of patch 0004 fail, and checks that the next migrate does not record it as done,
 6. writes `evidence/summary.md`.
@@ -67,7 +68,7 @@ dotnet run --no-build --project src/Orders.Api -- migrate
 dotnet run --no-build --project src/Orders.Api -- seed
 ```
 
-Run the tests and show the query plan for finding 4. Four tests fail: F1, F2, F3 and F4.
+Run the tests and show the query plan for finding 4. Six tests fail: F1, F2, F3, F4 and F5 (two).
 
 ```
 dotnet test tests/Orders.Tests --no-build
@@ -82,9 +83,10 @@ git apply patches/0001-stock-reserve-atomic-update.patch
 git apply patches/0002-checkout-no-connection-during-payment-call.patch
 git apply patches/0003-outbox-skip-locked.patch
 git apply patches/0004-orders-customer-index.patch
+git apply patches/0005-outbox-one-message-at-a-time.patch
 ```
 
-Build again, run the new migration and repeat the tests. All 9 pass.
+Build again, run the new migrations and repeat the tests. All 11 pass.
 
 ```
 cd service
@@ -99,8 +101,8 @@ Remove the database afterwards with `docker rm -f pg-sample-report`.
 If you downloaded this folder without git and it sits inside another git repository, `git apply` skips
 the patches without an error. Run `git init` in this folder first.
 
-Each patch touches one file and can be applied on its own.
-Run one test from `service/` with `dotnet test tests/Orders.Tests --filter F1` (or F2, F3, F4).
+Patches 0001 to 0004 can each be applied on their own. 0005 needs 0003 first.
+Run one test from `service/` with `dotnet test tests/Orders.Tests --filter F1` (or F2 to F5).
 
 ## Limits of this sample
 
