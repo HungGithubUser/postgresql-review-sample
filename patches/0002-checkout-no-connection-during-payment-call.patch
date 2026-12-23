@@ -1,0 +1,35 @@
+diff --git a/service/src/Orders.Api/Services/CheckoutService.cs b/service/src/Orders.Api/Services/CheckoutService.cs
+index 658c199..aefa6e1 100644
+--- a/service/src/Orders.Api/Services/CheckoutService.cs
++++ b/service/src/Orders.Api/Services/CheckoutService.cs
+@@ -23,18 +23,21 @@ public class CheckoutService(ShopDb db, IPaymentGateway gateway)
+     /// <summary>Charges a pending order and marks it paid. Returns false when it was not pending.</summary>
+     public async Task<bool> PayAsync(long orderId, CancellationToken ct = default)
+     {
+-        await using var tx = await db.Database.BeginTransactionAsync(ct);
+-
+-        var order = await db.Orders.SingleAsync(o => o.Id == orderId, ct);
++        // Read, then give the connection back to the pool before the slow network call.
++        var order = await db.Orders.AsNoTracking().SingleAsync(o => o.Id == orderId, ct);
+         if (order.Status != "pending") return false;
+ 
+         var reference = await gateway.ChargeAsync(order.Id, order.TotalCents, ct);
+ 
+-        order.Status = "paid";
+-        order.PaidAt = DateTime.UtcNow;
+-        order.PaymentReference = reference;
+-        await db.SaveChangesAsync(ct);
+-        await tx.CommitAsync(ct);
+-        return true;
++        // A short statement on a fresh connection. "status = pending" keeps a second
++        // request for the same order from marking it paid twice.
++        var paidAt = DateTime.UtcNow;
++        var updated = await db.Orders
++            .Where(o => o.Id == orderId && o.Status == "pending")
++            .ExecuteUpdateAsync(s => s
++                .SetProperty(o => o.Status, "paid")
++                .SetProperty(o => o.PaidAt, paidAt)
++                .SetProperty(o => o.PaymentReference, reference), ct);
++        return updated == 1;
+     }
+ }

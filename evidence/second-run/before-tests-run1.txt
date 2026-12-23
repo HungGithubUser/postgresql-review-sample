@@ -1,0 +1,26 @@
+$ dotnet test service/tests/Orders.Tests   (before the patches, run 1)
+  Failed Orders.Tests.F3_DuplicateMessageTests.Two_instances_of_the_worker_send_each_message_once [4 s]
+  Error Message:
+   Assert.Equal() Failure: Values differ
+Expected: 200
+Actual:   400
+  Passed Orders.Tests.CheckedAndFineTests.Other_frequent_queries_use_an_index(sql: "SELECT * FROM orders WHERE id = 1234567") [5 ms]
+  Passed Orders.Tests.CheckedAndFineTests.Other_frequent_queries_use_an_index(sql: "SELECT * FROM outbox_messages WHERE sent_at IS NUL"···) [2 ms]
+  Passed Orders.Tests.CheckedAndFineTests.Other_frequent_queries_use_an_index(sql: "SELECT * FROM order_lines WHERE order_id = 1234567") [1 ms]
+  Passed Orders.Tests.CheckedAndFineTests.Stock_cannot_go_below_zero_in_the_database [5 ms]
+  Passed Orders.Tests.CheckedAndFineTests.An_order_that_fails_half_way_leaves_nothing_behind [171 ms]
+  Failed Orders.Tests.F1_StockOversellTests.Twenty_buyers_cannot_reserve_more_than_the_ten_units_in_stock [104 ms]
+  Error Message:
+   Assert.Equal() Failure: Values differ
+Expected: 10
+Actual:   20
+  Failed Orders.Tests.F2_PoolExhaustionTests.A_slow_payment_provider_does_not_use_up_the_connection_pool [16 s]
+  Error Message:
+   Assert.Equal() Failure: Values differ
+Expected: 0
+Actual:   40
+  Failed Orders.Tests.F4_OrderHistoryTests.My_orders_page_does_not_read_the_whole_orders_table [884 ms]
+  Error Message:
+Total tests: 9
+     Passed: 5
+     Failed: 4

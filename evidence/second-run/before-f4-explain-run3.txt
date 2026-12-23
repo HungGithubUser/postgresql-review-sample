@@ -1,0 +1,25 @@
+$ docker exec -i pg-sample-report psql -U orders -d orders -X -q < service/sql/order-history.sql   (before the patches, run 3)
+                                                               QUERY PLAN                                                               
+----------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=33957.02..33959.35 rows=20 width=29) (actual time=36.394..40.211 rows=20.00 loops=1)
+   Buffers: shared hit=15776 read=6836
+   ->  Gather Merge  (cost=33957.02..33968.43 rows=98 width=29) (actual time=36.392..40.206 rows=20.00 loops=1)
+         Workers Planned: 2
+         Workers Launched: 2
+         Buffers: shared hit=15776 read=6836
+         ->  Sort  (cost=32956.99..32957.09 rows=41 width=29) (actual time=33.641..33.644 rows=15.67 loops=3)
+               Sort Key: created_at DESC
+               Sort Method: quicksort  Memory: 27kB
+               Buffers: shared hit=15776 read=6836
+               Worker 0:  Sort Method: quicksort  Memory: 27kB
+               Worker 1:  Sort Method: quicksort  Memory: 27kB
+               ->  Parallel Seq Scan on orders o  (cost=0.00..32955.90 rows=41 width=29) (actual time=1.704..33.558 rows=34.67 loops=3)
+                     Filter: (customer_id = 4242)
+                     Rows Removed by Filter: 666752
+                     Buffers: shared hit=15700 read=6836
+ Planning:
+   Buffers: shared hit=94
+ Planning Time: 0.284 ms
+ Execution Time: 40.259 ms
+(20 rows)
+

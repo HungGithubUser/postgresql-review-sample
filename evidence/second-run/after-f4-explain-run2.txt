@@ -1,0 +1,15 @@
+$ docker exec -i pg-sample-report psql -U orders -d orders -X -q < service/sql/order-history.sql   (after the patches, run 2)
+                                                                       QUERY PLAN                                                                        
+---------------------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=0.43..81.58 rows=20 width=29) (actual time=0.040..0.078 rows=20.00 loops=1)
+   Buffers: shared hit=26
+   ->  Index Scan using ix_orders_customer_id_created_at on orders o  (cost=0.43..402.16 rows=99 width=29) (actual time=0.039..0.076 rows=20.00 loops=1)
+         Index Cond: (customer_id = 4242)
+         Index Searches: 1
+         Buffers: shared hit=26
+ Planning:
+   Buffers: shared hit=119
+ Planning Time: 0.304 ms
+ Execution Time: 0.092 ms
+(10 rows)
+

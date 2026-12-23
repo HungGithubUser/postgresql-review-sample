@@ -1,0 +1,9 @@
+diff --git a/service/src/Orders.Api/Db/migrations/002_orders_customer_index.sql b/service/src/Orders.Api/Db/migrations/002_orders_customer_index.sql
+new file mode 100644
+index 0000000..24d53dc
+--- /dev/null
++++ b/service/src/Orders.Api/Db/migrations/002_orders_customer_index.sql
+@@ -0,0 +1,3 @@
++-- no-transaction
++-- CONCURRENTLY builds the index without blocking orders being written. It cannot run in a transaction.
++CREATE INDEX CONCURRENTLY IF NOT EXISTS ix_orders_customer_id_created_at ON orders (customer_id, created_at DESC);

@@ -1,0 +1,28 @@
+diff --git a/service/src/Orders.Api/Services/ShipmentWorker.cs b/service/src/Orders.Api/Services/ShipmentWorker.cs
+index a124ec4..bf23690 100644
+--- a/service/src/Orders.Api/Services/ShipmentWorker.cs
++++ b/service/src/Orders.Api/Services/ShipmentWorker.cs
+@@ -22,10 +22,12 @@ public class ShipmentWorker(ShopDb db, IMessageSender sender)
+     /// <summary>Sends up to batchSize pending messages. Returns how many it sent.</summary>
+     public async Task<int> ProcessBatchAsync(int batchSize, CancellationToken ct = default)
+     {
++        await using var tx = await db.Database.BeginTransactionAsync(ct);
++
++        // FOR UPDATE SKIP LOCKED: each instance locks the rows it takes, and the other
++        // instances skip those rows instead of sending them too.
+         var batch = await db.OutboxMessages
+-            .Where(m => m.SentAt == null)
+-            .OrderBy(m => m.Id)
+-            .Take(batchSize)
++            .FromSql($"SELECT * FROM outbox_messages WHERE sent_at IS NULL ORDER BY id LIMIT {batchSize} FOR UPDATE SKIP LOCKED")
+             .ToListAsync(ct);
+ 
+         foreach (var message in batch)
+@@ -35,6 +37,7 @@ public class ShipmentWorker(ShopDb db, IMessageSender sender)
+         }
+ 
+         await db.SaveChangesAsync(ct);
++        await tx.CommitAsync(ct);
+         return batch.Count;
+     }
+ }

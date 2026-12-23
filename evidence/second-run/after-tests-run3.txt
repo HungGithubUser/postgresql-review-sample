@@ -1,0 +1,12 @@
+$ dotnet test service/tests/Orders.Tests   (after the patches, run 3)
+  Passed Orders.Tests.F2_PoolExhaustionTests.A_slow_payment_provider_does_not_use_up_the_connection_pool [4 s]
+  Passed Orders.Tests.F4_OrderHistoryTests.My_orders_page_does_not_read_the_whole_orders_table [102 ms]
+  Passed Orders.Tests.F1_StockOversellTests.Twenty_buyers_cannot_reserve_more_than_the_ten_units_in_stock [186 ms]
+  Passed Orders.Tests.F3_DuplicateMessageTests.Two_instances_of_the_worker_send_each_message_once [1 s]
+  Passed Orders.Tests.CheckedAndFineTests.Other_frequent_queries_use_an_index(sql: "SELECT * FROM orders WHERE id = 1234567") [4 ms]
+  Passed Orders.Tests.CheckedAndFineTests.Other_frequent_queries_use_an_index(sql: "SELECT * FROM outbox_messages WHERE sent_at IS NUL"···) [2 ms]
+  Passed Orders.Tests.CheckedAndFineTests.Other_frequent_queries_use_an_index(sql: "SELECT * FROM order_lines WHERE order_id = 1234567") [1 ms]
+  Passed Orders.Tests.CheckedAndFineTests.Stock_cannot_go_below_zero_in_the_database [2 ms]
+  Passed Orders.Tests.CheckedAndFineTests.An_order_that_fails_half_way_leaves_nothing_behind [56 ms]
+Total tests: 9
+     Passed: 9

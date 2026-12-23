@@ -1,0 +1,15 @@
+{
+  "comment": "Acceptance bounds for 'node run.js'. A run passes when every measurement is inside these. They are wider than the ranges observed and quoted in REPORT.md, to allow for a slower or busier machine.",
+  "before": {
+    "F1": { "oversold": [1, 10] },
+    "F2": { "failed": [20, 60], "seconds": [14, 25] },
+    "F3": { "sentTwice": [20, 200] },
+    "F4": { "medianMs": [15, 500], "readsWholeTable": [true, true] }
+  },
+  "after": {
+    "F1": { "oversold": [0, 0], "confirmed": [10, 10], "stockLeft": [0, 0] },
+    "F2": { "failed": [0, 0], "paid": [120, 120], "seconds": [3.9, 10] },
+    "F3": { "sentTwice": [0, 0], "neverSent": [0, 0] },
+    "F4": { "medianMs": [0, 15], "readsWholeTable": [false, false] }
+  }
+}

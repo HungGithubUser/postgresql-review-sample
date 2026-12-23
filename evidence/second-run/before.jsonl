@@ -1,0 +1,12 @@
+{"finding":"F3","measurement":{"messages":200,"instances":2,"sends":400,"sentTwice":200,"neverSent":0}}
+{"finding":"F1","measurement":{"stock":10,"buyers":20,"confirmed":20,"oversold":10,"stockLeft":9}}
+{"finding":"F2","measurement":{"checkouts":120,"poolSize":20,"providerDelaySeconds":4,"failed":40,"paid":80,"seconds":16.1,"firstError":"The connection pool has been exhausted, either raise \u0027Max Pool Size\u0027 (currently 20) or \u0027Timeout\u0027 (currently 15 seconds) in your connection string."}}
+{"finding":"F4","measurement":{"medianMs":41.5,"slowestMs":48.4,"readsWholeTable":true}}
+{"finding":"F4","measurement":{"medianMs":42.4,"slowestMs":53.4,"readsWholeTable":true}}
+{"finding":"F3","measurement":{"messages":200,"instances":2,"sends":400,"sentTwice":200,"neverSent":0}}
+{"finding":"F1","measurement":{"stock":10,"buyers":20,"confirmed":20,"oversold":10,"stockLeft":8}}
+{"finding":"F2","measurement":{"checkouts":120,"poolSize":20,"providerDelaySeconds":4,"failed":40,"paid":80,"seconds":16.1,"firstError":"The connection pool has been exhausted, either raise \u0027Max Pool Size\u0027 (currently 20) or \u0027Timeout\u0027 (currently 15 seconds) in your connection string."}}
+{"finding":"F4","measurement":{"medianMs":35.3,"slowestMs":43.4,"readsWholeTable":true}}
+{"finding":"F3","measurement":{"messages":200,"instances":2,"sends":400,"sentTwice":200,"neverSent":0}}
+{"finding":"F1","measurement":{"stock":10,"buyers":20,"confirmed":20,"oversold":10,"stockLeft":9}}
+{"finding":"F2","measurement":{"checkouts":120,"poolSize":20,"providerDelaySeconds":4,"failed":40,"paid":80,"seconds":16.1,"firstError":"The connection pool has been exhausted, either raise \u0027Max Pool Size\u0027 (currently 20) or \u0027Timeout\u0027 (currently 15 seconds) in your connection string."}}

@@ -1,0 +1,26 @@
+diff --git a/service/src/Orders.Api/Services/StockService.cs b/service/src/Orders.Api/Services/StockService.cs
+index c25988a..eb697ca 100644
+--- a/service/src/Orders.Api/Services/StockService.cs
++++ b/service/src/Orders.Api/Services/StockService.cs
+@@ -7,12 +7,18 @@ public class StockService(ShopDb db)
+     /// <summary>Reserves stock for a buyer. Returns false when there is not enough left.</summary>
+     public async Task<bool> ReserveAsync(long productId, int quantity, CancellationToken ct = default)
+     {
+-        var product = await db.Products.SingleAsync(p => p.Id == productId, ct);
+-        if (product.Stock < quantity) return false;
++        await using var tx = await db.Database.BeginTransactionAsync(ct);
++
++        // One UPDATE that checks and subtracts in the database. Two buyers can no longer
++        // both read "1 left": the second UPDATE waits for the first and then sees 0.
++        var updated = await db.Products
++            .Where(p => p.Id == productId && p.Stock >= quantity)
++            .ExecuteUpdateAsync(s => s.SetProperty(p => p.Stock, p => p.Stock - quantity), ct);
++        if (updated == 0) return false;
+ 
+-        product.Stock -= quantity;
+         db.StockReservations.Add(new StockReservation { ProductId = productId, Quantity = quantity, CreatedAt = DateTime.UtcNow });
+         await db.SaveChangesAsync(ct);
++        await tx.CommitAsync(ct);
+         return true;
+     }
+ }

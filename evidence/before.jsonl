@@ -1,0 +1,12 @@
+{"finding":"F2","measurement":{"checkouts":120,"poolSize":20,"providerDelaySeconds":4,"failed":40,"paid":80,"seconds":16.9,"firstError":"The connection pool has been exhausted, either raise \u0027Max Pool Size\u0027 (currently 20) or \u0027Timeout\u0027 (currently 15 seconds) in your connection string."}}
+{"finding":"F3","measurement":{"messages":200,"instances":2,"sends":400,"sentTwice":200,"neverSent":0}}
+{"finding":"F1","measurement":{"stock":10,"buyers":20,"confirmed":20,"oversold":10,"stockLeft":9}}
+{"finding":"F4","measurement":{"medianMs":31.8,"slowestMs":34.3,"readsWholeTable":true}}
+{"finding":"F2","measurement":{"checkouts":120,"poolSize":20,"providerDelaySeconds":4,"failed":40,"paid":80,"seconds":16.3,"firstError":"The connection pool has been exhausted, either raise \u0027Max Pool Size\u0027 (currently 20) or \u0027Timeout\u0027 (currently 15 seconds) in your connection string."}}
+{"finding":"F3","measurement":{"messages":200,"instances":2,"sends":400,"sentTwice":200,"neverSent":0}}
+{"finding":"F4","measurement":{"medianMs":44.8,"slowestMs":50.2,"readsWholeTable":true}}
+{"finding":"F1","measurement":{"stock":10,"buyers":20,"confirmed":20,"oversold":10,"stockLeft":9}}
+{"finding":"F3","measurement":{"messages":200,"instances":2,"sends":400,"sentTwice":200,"neverSent":0}}
+{"finding":"F1","measurement":{"stock":10,"buyers":20,"confirmed":20,"oversold":10,"stockLeft":9}}
+{"finding":"F4","measurement":{"medianMs":69.3,"slowestMs":131.5,"readsWholeTable":true}}
+{"finding":"F2","measurement":{"checkouts":120,"poolSize":20,"providerDelaySeconds":4,"failed":40,"paid":80,"seconds":16.1,"firstError":"The connection pool has been exhausted, either raise \u0027Max Pool Size\u0027 (currently 20) or \u0027Timeout\u0027 (currently 15 seconds) in your connection string."}}
