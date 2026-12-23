@@ -35,7 +35,7 @@ const clean = (text) => text.split(root).join('.').split(root.replace(/\\/g, '/'
 function up() {
   dk(['rm', '-f', container], { allowFail: true });
   dk(['run', '-d', '--name', container, '-e', 'POSTGRES_USER=orders', '-e', 'POSTGRES_PASSWORD=local_sample_only',
-    '-e', 'POSTGRES_DB=orders', '-p', `${port}:5432`, 'postgres:18']);
+    '-e', 'POSTGRES_DB=orders', '-p', `127.0.0.1:${port}:5432`, 'postgres:18']);
   for (let i = 0; i < 60; i++) {
     const ok = dk(['exec', container, 'psql', '-U', 'orders', '-d', 'orders', '-h', '127.0.0.1', '-c', 'select 1'], { allowFail: true });
     if (ok.status === 0) return;

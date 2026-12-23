@@ -49,7 +49,7 @@ If Docker runs inside WSL on Windows: `DOCKER="wsl -d Ubuntu docker" node run.js
 ## The same steps by hand (bash or cmd; PowerShell does not accept the `<` lines)
 
 ```
-docker run -d --name pg-sample-report -e POSTGRES_USER=orders -e POSTGRES_PASSWORD=local_sample_only -e POSTGRES_DB=orders -p 55439:5432 postgres:18
+docker run -d --name pg-sample-report -e POSTGRES_USER=orders -e POSTGRES_PASSWORD=local_sample_only -e POSTGRES_DB=orders -p 127.0.0.1:55439:5432 postgres:18
 cd service
 dotnet build tests/Orders.Tests
 dotnet run --no-build --project src/Orders.Api -- migrate
