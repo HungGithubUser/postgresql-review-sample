@@ -21,7 +21,7 @@ AI tools were used to write the service, the tests and the first draft of the re
 | `REPORT.md` | The report: four findings, what was checked and fine, what was not checked |
 | `service/` | ASP.NET Core (.NET 10), EF Core 10, Npgsql, PostgreSQL 18. The state before the fixes |
 | `patches/` | One small patch per finding |
-| `evidence/` | Saved output: test results and `EXPLAIN (ANALYZE, BUFFERS)`, three runs before and three after. `after-f4-index.txt` has the build time and size of the new index. `evidence/second-run/` is an earlier full run. Both runs used a fresh clone of this repository |
+| `evidence/` | Saved output: test results and `EXPLAIN (ANALYZE, BUFFERS)`, three runs before and three after. `after-f4-index.txt` has the build time and size of the new index. `evidence/earlier-run/` is an earlier full run. Both runs used a fresh clone of this repository |
 | `run.js` | Runs everything and checks the numbers against `expected-ranges.json` |
 
 ## Reproduce everything
