@@ -1,26 +1,43 @@
 $ dotnet test service/tests/Orders.Tests   (before the patches, run 3)
-  Failed Orders.Tests.F4_OrderHistoryTests.My_orders_page_does_not_read_the_whole_orders_table [1 s]
-  Error Message:
-  Failed Orders.Tests.F3_DuplicateMessageTests.Two_instances_of_the_worker_send_each_message_once [3 s]
+  Failed Orders.Tests.F6_ClosedPageTests.A_customer_who_closes_the_page_during_the_charge_still_gets_a_paid_order [6 s]
   Error Message:
    Assert.Equal() Failure: Values differ
-Expected: 200
-Actual:   400
-  Failed Orders.Tests.F1_StockOversellTests.Twenty_buyers_cannot_reserve_more_than_the_ten_units_in_stock [118 ms]
+Expected: 10
+Actual:   0
+      Failed executing DbCommand (16ms) [Parameters=[@p1='?' (DbType = Int64), @p0='?' (DbType = DateTime), @p3='?' (DbType = Int64), @p2='?' (DbType = DateTime), @p5='?' (DbType = Int64), @p4='?' (DbType = DateTime), @p7='?' (DbType = Int64), @p6='?' (DbType = DateTime), @p9='?' (DbType = Int64), @p8='?' (DbType = DateTime), @p11='?' (DbType = Int64), @p10='?' (DbType = DateTime), @p13='?' (DbType = Int64), @p12='?' (DbType = DateTime), @p15='?' (DbType = Int64), @p14='?' (DbType = DateTime), @p17='?' (DbType = Int64), @p16='?' (DbType = DateTime), @p19='?' (DbType = Int64), @p18='?' (DbType = DateTime), @p21='?' (DbType = Int64), @p20='?' (DbType = DateTime), @p23='?' (DbType = Int64), @p22='?' (DbType = DateTime), @p25='?' (DbType = Int64), @p24='?' (DbType = DateTime), @p27='?' (DbType = Int64), @p26='?' (DbType = DateTime), @p29='?' (DbType = Int64), @p28='?' (DbType = DateTime), @p31='?' (DbType = Int64), @p30='?' (DbType = DateTime), @p33='?' (DbType = Int64), @p32='?' (DbType = DateTime), @p35='?' (DbType = Int64), @p34='?' (DbType = DateTime), @p37='?' (DbType = Int64), @p36='?' (DbType = DateTime), @p39='?' (DbType = Int64), @p38='?' (DbType = DateTime)], CommandType='Text', CommandTimeout='30']
+  Failed Orders.Tests.F1_StockOversellTests.Twenty_buyers_cannot_reserve_more_than_the_ten_units_in_stock [694 ms]
   Error Message:
    Assert.Equal() Failure: Values differ
 Expected: 10
 Actual:   20
-  Passed Orders.Tests.CheckedAndFineTests.Other_frequent_queries_use_an_index(sql: "SELECT * FROM orders WHERE id = 1234567") [4 ms]
-  Passed Orders.Tests.CheckedAndFineTests.Other_frequent_queries_use_an_index(sql: "SELECT * FROM outbox_messages WHERE sent_at IS NUL"···) [2 ms]
-  Passed Orders.Tests.CheckedAndFineTests.Other_frequent_queries_use_an_index(sql: "SELECT * FROM order_lines WHERE order_id = 1234567") [1 ms]
-  Passed Orders.Tests.CheckedAndFineTests.Stock_cannot_go_below_zero_in_the_database [5 ms]
-  Passed Orders.Tests.CheckedAndFineTests.An_order_that_fails_half_way_leaves_nothing_behind [145 ms]
+  Passed Orders.Tests.CheckedAndFineTests.Other_frequent_queries_use_an_index(sql: "SELECT * FROM orders WHERE id = 1234567") [11 ms]
+  Passed Orders.Tests.CheckedAndFineTests.Other_frequent_queries_use_an_index(sql: "SELECT * FROM outbox_messages WHERE sent_at IS NUL"···) [4 ms]
+  Passed Orders.Tests.CheckedAndFineTests.Other_frequent_queries_use_an_index(sql: "SELECT * FROM order_lines WHERE order_id = 1234567") [4 ms]
+  Passed Orders.Tests.CheckedAndFineTests.Stock_cannot_go_below_zero_in_the_database [6 ms]
+  Passed Orders.Tests.CheckedAndFineTests.An_order_that_fails_half_way_leaves_nothing_behind [560 ms]
+  Failed Orders.Tests.F5_FailedSendTests.A_lost_database_connection_does_not_stop_the_service_or_repeat_the_batch [10 s]
+  Error Message:
+   Assert.Equal() Failure: Values differ
+Expected: 0
+Actual:   1
+  Failed Orders.Tests.F5_FailedSendTests.One_message_that_cannot_be_sent_does_not_stop_the_service_or_repeat_the_others [129 ms]
+  Error Message:
+   Assert.Equal() Failure: Values differ
+Expected: 0
+Actual:   3
+  Failed Orders.Tests.F4_OrderHistoryTests.My_orders_page_does_not_read_the_whole_orders_table [2 s]
+  Error Message:
+   Limit  (cost=33981.92..33984.25 rows=20 width=29)
+  Failed Orders.Tests.F3_DuplicateMessageTests.Two_instances_of_the_worker_send_each_message_once [1 s]
+  Error Message:
+   Assert.Equal() Failure: Values differ
+Expected: 200
+Actual:   400
   Failed Orders.Tests.F2_PoolExhaustionTests.A_slow_payment_provider_does_not_use_up_the_connection_pool [16 s]
   Error Message:
    Assert.Equal() Failure: Values differ
 Expected: 0
 Actual:   40
-Total tests: 9
+Total tests: 12
      Passed: 5
-     Failed: 4
+     Failed: 7

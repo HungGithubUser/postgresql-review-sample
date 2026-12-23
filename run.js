@@ -2,7 +2,7 @@
 // Reproduces the sample report: starts PostgreSQL, seeds it, measures the service before
 // and after the six patches, and checks the numbers against expected-ranges.json.
 //
-//   node run.js          everything (about four minutes)
+//   node run.js          everything (up to ten minutes)
 //   node run.js down     remove the database container
 //
 // Needs: Docker, the .NET 10 SDK, git, Node 20 or later.

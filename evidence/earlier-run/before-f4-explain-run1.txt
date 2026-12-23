@@ -1,25 +1,25 @@
 $ docker exec -i pg-sample-report psql -U orders -d orders -X -q < service/sql/order-history.sql   (before the patches, run 1)
-                                                               QUERY PLAN                                                               
-----------------------------------------------------------------------------------------------------------------------------------------
- Limit  (cost=33957.02..33959.35 rows=20 width=29) (actual time=32.170..36.168 rows=20.00 loops=1)
-   Buffers: shared hit=16028 read=6584
-   ->  Gather Merge  (cost=33957.02..33968.43 rows=98 width=29) (actual time=32.168..36.160 rows=20.00 loops=1)
+                                                                QUERY PLAN                                                                
+------------------------------------------------------------------------------------------------------------------------------------------
+ Limit  (cost=33955.60..33957.93 rows=20 width=29) (actual time=145.056..158.931 rows=20.00 loops=1)
+   Buffers: shared hit=15831 read=6780
+   ->  Gather Merge  (cost=33955.60..33967.25 rows=100 width=29) (actual time=145.053..158.923 rows=20.00 loops=1)
          Workers Planned: 2
          Workers Launched: 2
-         Buffers: shared hit=16028 read=6584
-         ->  Sort  (cost=32956.99..32957.09 rows=41 width=29) (actual time=29.709..29.711 rows=15.33 loops=3)
+         Buffers: shared hit=15831 read=6780
+         ->  Sort  (cost=32955.58..32955.68 rows=42 width=29) (actual time=139.764..139.768 rows=15.67 loops=3)
                Sort Key: created_at DESC
-               Sort Method: top-N heapsort  Memory: 27kB
-               Buffers: shared hit=16028 read=6584
-               Worker 0:  Sort Method: quicksort  Memory: 26kB
+               Sort Method: quicksort  Memory: 27kB
+               Buffers: shared hit=15831 read=6780
+               Worker 0:  Sort Method: quicksort  Memory: 27kB
                Worker 1:  Sort Method: quicksort  Memory: 27kB
-               ->  Parallel Seq Scan on orders o  (cost=0.00..32955.90 rows=41 width=29) (actual time=2.305..29.638 rows=34.67 loops=3)
+               ->  Parallel Seq Scan on orders o  (cost=0.00..32954.44 rows=42 width=29) (actual time=16.339..139.100 rows=34.67 loops=3)
                      Filter: (customer_id = 4242)
-                     Rows Removed by Filter: 666672
-                     Buffers: shared hit=15952 read=6584
+                     Rows Removed by Filter: 666675
+                     Buffers: shared hit=15755 read=6780
  Planning:
    Buffers: shared hit=94
- Planning Time: 0.303 ms
- Execution Time: 36.218 ms
+ Planning Time: 0.844 ms
+ Execution Time: 160.891 ms
 (20 rows)
 

@@ -1,0 +1,16 @@
+Patch 0004 when the index build fails
+
+1. The build is cancelled after 0.3 seconds (statement_timeout)
+  migrate: failed: 57014: canceling statement due to statement timeout
+  index: invalid
+  migration recorded as applied: no
+
+2. Migrate again
+  migrate: failed: 42P07: relation "ix_orders_customer_id_created_at" already exists
+  index: invalid
+  migration recorded as applied: no
+
+3. DROP INDEX CONCURRENTLY ix_orders_customer_id_created_at, then migrate again
+  migrate: ok
+  index: valid
+  migration recorded as applied: yes
