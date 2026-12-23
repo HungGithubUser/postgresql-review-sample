@@ -2,7 +2,14 @@
 
 Start with [REPORT.md](REPORT.md). The service it belongs to: [PostgreSQL help for .NET teams](https://hunggithubuser.github.io/reliable-backend/postgresql.html).
 
-This folder is a sample of the work, not a client project. `service/` is a small order service
+| # | What the customer notices | Before | After |
+|---|---|---|---|
+| 1 | More units sold than are in stock | 20 buyers got 10 units | 10 got them, 10 were told "out of stock" |
+| 2 | Checkout fails when the payment provider is slow | 40 of 120 checkouts failed | 0 of 120 failed |
+| 3 | Customers get the same message twice | 200 of 200 messages sent twice | 0 sent twice |
+| 4 | "My orders" page gets slower as orders grow | 32 to 69 ms per request (median) | 1.0 to 1.6 ms |
+
+This repository is a sample of the work, not a client project. `service/` is a small order service
 written for this sample, with four problems put in on purpose. `REPORT.md` is the report a client
 would receive. Everything in the report can be reproduced with the commands below.
 AI tools were used to write the service, the tests and the first draft of the report.
@@ -14,7 +21,7 @@ AI tools were used to write the service, the tests and the first draft of the re
 | `REPORT.md` | The report: four findings, what was checked and fine, what was not checked |
 | `service/` | ASP.NET Core (.NET 10), EF Core 10, Npgsql, PostgreSQL 18. The state before the fixes |
 | `patches/` | One small patch per finding |
-| `evidence/` | Saved output: test results and `EXPLAIN (ANALYZE, BUFFERS)`, three runs before and three after. `after-f4-index.txt` has the build time and size of the new index. `evidence/second-run/` is an earlier full run. Both runs used a fresh copy of this folder |
+| `evidence/` | Saved output: test results and `EXPLAIN (ANALYZE, BUFFERS)`, three runs before and three after. `after-f4-index.txt` has the build time and size of the new index. `evidence/second-run/` is an earlier full run. Both runs used a fresh clone of this repository |
 | `run.js` | Runs everything and checks the numbers against `expected-ranges.json` |
 
 ## Reproduce everything
@@ -39,7 +46,7 @@ Remove the container afterwards with `node run.js down`.
 
 If Docker runs inside WSL on Windows: `DOCKER="wsl -d Ubuntu docker" node run.js`.
 
-## The same steps by hand
+## The same steps by hand (bash or cmd; PowerShell does not accept the `<` lines)
 
 ```
 docker run -d --name pg-sample-report -e POSTGRES_USER=orders -e POSTGRES_PASSWORD=local_sample_only -e POSTGRES_DB=orders -p 55439:5432 postgres:18
@@ -66,7 +73,7 @@ If this folder sits inside another git repository, `git apply` skips the patches
 Use `patch -p1 < patches/0001-...patch` there, or copy the folder out first.
 
 Each patch touches one file and can be applied on its own.
-Run one test with `dotnet test tests/Orders.Tests --filter F1` (or F2, F3, F4).
+Run one test from `service/` with `dotnet test tests/Orders.Tests --filter F1` (or F2, F3, F4).
 
 ## Limits of this sample
 
