@@ -44,7 +44,11 @@ It starts PostgreSQL 18 in a container named `pg-sample-report`, creates the tab
 The last line is `RESULT: PASS` when every number is inside `expected-ranges.json`.
 Remove the container afterwards with `node run.js down`.
 
-If Docker runs inside WSL on Windows: `DOCKER="wsl -d Ubuntu docker" node run.js`.
+If Docker runs inside WSL on Windows, set `DOCKER` first:
+
+- PowerShell: `$env:DOCKER="wsl -d Ubuntu docker"; node run.js`
+- cmd: `set "DOCKER=wsl -d Ubuntu docker"`, then `node run.js`
+- bash: `DOCKER="wsl -d Ubuntu docker" node run.js`
 
 ## The same steps by hand (bash or cmd; PowerShell does not accept the `<` lines)
 

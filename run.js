@@ -6,7 +6,7 @@
 //   node run.js down     remove the database container
 //
 // Needs: Docker, the .NET 10 SDK, git, Node 20 or later.
-// If docker is not on PATH, set DOCKER, for example: DOCKER="wsl -d Ubuntu docker"
+// If docker is not on PATH, set the environment variable DOCKER, for example to: wsl -d Ubuntu docker
 const { spawnSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
