@@ -70,6 +70,7 @@ Fix 1 and 2 first: they lose sales. Fix 3 before running a second instance. Effo
 
 - **Double charge. Priority: high, about half a day.** Two pay requests for the same order at the same moment can both reach the payment provider, before and after fix 2. The cure is an idempotency key sent to the provider.
 - **Charged but not marked paid. Priority: high, about a day.** If the service stops or the update fails after the charge, the order stays "pending". With fix 2 the update needs a free connection of its own, so a full pool can now cause this too. A job that compares orders with the provider is needed.
+- **No index on `order_lines.product_id`. Priority: low, about 30 minutes.** Deleting one product took about 1.6 seconds here, because PostgreSQL reads all 3,000,000 order lines to check that none uses it. It matters only if products are deleted; blocking new orders for a product is usually the better way.
 
 ## Not checked
 
