@@ -50,31 +50,52 @@ If Docker runs inside WSL on Windows, set `DOCKER` first:
 - cmd: `set "DOCKER=wsl -d Ubuntu docker"`, then `node run.js`
 - bash: `DOCKER="wsl -d Ubuntu docker" node run.js`
 
-## The same steps by hand (bash or cmd; PowerShell does not accept the `<` lines)
+## The same steps by hand
+
+These commands work in cmd, PowerShell and bash. Start in the folder of this README.
+
+Start the database, build, create the tables and seed them:
 
 ```
 docker run -d --name pg-sample-report -e POSTGRES_USER=orders -e POSTGRES_PASSWORD=local_sample_only -e POSTGRES_DB=orders -p 127.0.0.1:55439:5432 postgres:18
+docker cp service/sql/order-history.sql pg-sample-report:order-history.sql
 cd service
 dotnet build tests/Orders.Tests
 dotnet run --no-build --project src/Orders.Api -- migrate
 dotnet run --no-build --project src/Orders.Api -- seed
-dotnet test tests/Orders.Tests --no-build                  # 4 fail: F1, F2, F3, F4
-docker exec -i pg-sample-report psql -U orders -d orders < sql/order-history.sql
+```
 
+Run the tests and show the query plan for finding 4. Four tests fail: F1, F2, F3 and F4.
+
+```
+dotnet test tests/Orders.Tests --no-build
+docker exec pg-sample-report psql -U orders -d orders -f order-history.sql
+```
+
+Apply the patches:
+
+```
 cd ..
-git apply patches/0001-stock-reserve-atomic-update.patch   # or all four: git apply patches/*.patch
+git apply patches/0001-stock-reserve-atomic-update.patch
 git apply patches/0002-checkout-no-connection-during-payment-call.patch
 git apply patches/0003-outbox-skip-locked.patch
 git apply patches/0004-orders-customer-index.patch
-cd service
-dotnet build tests/Orders.Tests
-dotnet run --no-build --project src/Orders.Api -- migrate  # builds the index for F4
-dotnet test tests/Orders.Tests --no-build                  # all 9 pass
-docker exec -i pg-sample-report psql -U orders -d orders < sql/order-history.sql
 ```
 
-If this folder sits inside another git repository, `git apply` skips the patches without an error.
-Use `patch -p1 < patches/0001-...patch` there, or copy the folder out first.
+Build again, run the new migration and repeat the tests. All 9 pass.
+
+```
+cd service
+dotnet build tests/Orders.Tests
+dotnet run --no-build --project src/Orders.Api -- migrate
+dotnet test tests/Orders.Tests --no-build
+docker exec pg-sample-report psql -U orders -d orders -f order-history.sql
+```
+
+Remove the database afterwards with `docker rm -f pg-sample-report`.
+
+If you downloaded this folder without git and it sits inside another git repository, `git apply` skips
+the patches without an error. Run `git init` in this folder first.
 
 Each patch touches one file and can be applied on its own.
 Run one test from `service/` with `dotnet test tests/Orders.Tests --filter F1` (or F2, F3, F4).
