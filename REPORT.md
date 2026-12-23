@@ -27,7 +27,7 @@ Fix 1 and 2 first: they lose sales. Fix 3 before running a second instance. Effo
 
 **Fix.** `patches/0001`: one `UPDATE ... SET stock = stock - 1 WHERE stock >= 1`. After: 10 confirmed, 10 refused, stock 0.
 
-**Effort.** About 1 hour. **Risk.** Low. Any other code that changes stock needs the same pattern.
+**Effort.** About 1 hour. **Risk.** Low. Any other code that changes stock needs the same pattern. An unknown product id used to give an error; it now gets "out of stock".
 
 ## Finding 2: a slow payment provider uses up every database connection
 
