@@ -43,9 +43,9 @@ class Shell:
         self.buf = ''
         if shell[0] == 'bash': self.until(lambda t: '@@0@@' in t, 30, 'the first prompt')
 
-    def until(self, ready, timeout, what, eof_ok=False):
+    def until(self, ready, timeout, what, eof_ok=False, raw=False):
         end = time.time() + timeout
-        while not ready(self.text()):
+        while not ready(self.buf if raw else self.text()):
             left = end - time.time()
             if left <= 0: fail(f'waited {timeout} s for {what}')
             if select.select([self.fd], [], [], min(left, 5))[0]:
@@ -70,6 +70,6 @@ class Shell:
         print(f'\n======== PASTE ({len(lines)} lines)\n{block.rstrip()}\n========', flush=True)
         t0 = time.time(); self.send('\n'.join(lines) + '\n')
         codes = lambda t: [int(c) for c in re.findall(r'@@(\d+)@@', t)]
-        out = self.until(lambda t: len(codes(t)) >= len(lines), timeout, f'{len(lines)} commands to end')
+        out = self.until(lambda t: len(codes(t)) >= len(lines), timeout, f'{len(lines)} commands to end', raw=True)
         need(codes(out) == expect, f'exit codes {codes(out)}, expected {expect}, {time.time() - t0:.0f} s')
         return out

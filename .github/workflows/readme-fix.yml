@@ -22,4 +22,4 @@ jobs:
       - name: Empty the machine of images
         run: docker system prune -af --volumes > /dev/null
       - name: Paste the blocks of the README in the printed order
-        run: python3 lab/check.py "${{ matrix.job }}"
+        run: python3 -B lab/check.py "${{ matrix.job }}"
