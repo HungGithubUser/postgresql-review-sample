@@ -21,6 +21,8 @@ Three more payment risks are open and not fixed here: see "Not fixed".
 
 Start with 3 and 5 together: one bad address takes the whole service down, and patch 0005 builds on 0003. Then 1, 2 and 6 (0006 builds on 0002): these problems oversell stock, lose sales or take money for an order that stays unpaid. Effort figures are estimates.
 
+**Putting it live.** Fixes 1, 3 and 5 work fully only when no instance with the old code is running: an old instance can still oversell or send a message twice. Stop the old instances first, or expect some repeats during the change. To go back, deploy the old code: the new index and columns can stay (read in the code, not tested).
+
 ## Finding 1: stock is oversold when buyers arrive together
 
 **What the customer notices.** Two people buy the last item. Both get a confirmation. One cannot be shipped.
@@ -69,7 +71,7 @@ Start with 3 and 5 together: one bad address takes the whole service down, and p
 
 **Fix.** `patches/0005`, on top of 0003: take, send and save one message at a time. A failed message is tried again after 1, 2, 4 and more minutes, ten times at most, with the error saved in the row (these waiting times and the limit were checked once by hand, not by a test in this repository). An error in the loop is logged and the loop goes on. After: 0 stops, the other 19 messages sent once each. With the lost connection, only the message being sent at that moment went out twice.
 
-**Effort.** About half a day. **Risk.** Medium. It adds three columns to `outbox_messages`; run the migration before the new code starts. That is quick, but it needs the table for itself for a moment. If it has to wait for a worker that is sending, new orders wait too, so it gives up after 2 seconds and can be run again. The tenth try comes about 8.5 hours after the first. After that the message stays unsent, so somebody must watch for those rows, above all after a long outage at the mail provider. Receivers should still accept a repeat.
+**Effort.** About half a day. **Risk.** Medium. It adds three columns to `outbox_messages`; run the migration before the new code starts. That is quick, but it needs the table for itself for a moment. If it has to wait for a worker that is sending, new orders wait too, so it gives up after 2 seconds and can be run again. The tenth try comes about 8.5 hours after the first. After that the message stays unsent, so somebody must watch for those rows, above all after a long outage at the mail provider. Receivers should still accept a repeat. The transaction stays open while one message is sent, so give the real mail client a time limit of a few seconds: a send that hangs would stop all messages of that instance, without an error in the log.
 
 ## Finding 6: closing the page during payment leaves a charged order unpaid
 
@@ -90,7 +92,7 @@ Start with 3 and 5 together: one bad address takes the whole service down, and p
 
 ## Not fixed
 
-- **The caller sets the price. Priority: high, about half a day.** `POST /orders` takes `UnitPriceCents` from the request, and `OrderService.CreateAsync` stores it and adds up the total from it. Nothing compares it with `products.price_cents`, and `order_lines` has no rule against a negative price. Anyone who can send that request can order at any price. The cure: read the prices from `products` on the server, and add a CHECK constraint. Read in the code, not tested.
+- **The caller sets the price. Priority: high, about half a day.** `POST /orders` takes `UnitPriceCents` from the request, and `OrderService.CreateAsync` stores it and adds up the total from it. Nothing compares it with `products.price_cents`, and `order_lines` has no rule against a negative price. Anyone who can send that request can order at any price. The cure: read the prices from `products` on the server, and add a CHECK constraint. Add it with `NOT VALID` and a short `lock_timeout`, then run `VALIDATE CONSTRAINT` as a separate step: a plain `ADD CONSTRAINT` blocks the table while it checks every row. Validation fails if a negative price is already stored, so look for those first. Read in the code, not tested.
 - **Double charge. Priority: high, about half a day.** Two pay requests for the same order at the same moment can both reach the payment provider, before and after fix 2. The cure is an idempotency key sent to the provider. Fix 6 does not prevent this: a customer who closes the page and pays again at once can still pay twice.
 - **Charged but not marked paid. Priority: high, about a day.** If the service stops or the update fails after the charge, the order stays "pending". Fix 6 covers only the closed page. With fix 2 the update needs a free connection of its own, so a full pool can now cause this too. A job that compares orders with the provider is needed.
 - **No index on `order_lines.product_id`. Priority: low, about 30 minutes.** Deleting one product took 1.6 seconds here (measured once), because PostgreSQL reads all 3,000,000 order lines to check that none uses it. It matters only if products are deleted; blocking new orders for a product is usually the better way. If you add the index, build it with `CONCURRENTLY`, as in finding 4.
