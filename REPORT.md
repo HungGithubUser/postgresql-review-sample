@@ -15,9 +15,9 @@ Six problems. Each has a test that fails before the fix and passes after, and ea
 | 5 | One message that cannot be sent stops the service | Stopped at 3 of 3 starts, 9 customers got the message 3 times | 0 stops, the other 19 got it once | High |
 | 6 | Customers who close the page while paying are charged, but the order stays unpaid | 10 of 10 | 0 of 10 | High |
 
-Ranges are the lowest and highest of six runs, saved in `evidence/`. One number means all six runs gave it. The laptop was busy with other work, so the times are longer and vary more than on a quiet machine.
+Ranges are the lowest and highest of nine runs before the fixes and nine after, saved in `evidence/`. One number means all nine runs gave it. The laptop was busy with other work, so the times are longer and vary more than on a quiet machine.
 
-Two more payment risks are open and not fixed here: see "Not fixed".
+Three more payment risks are open and not fixed here: see "Not fixed".
 
 Start with 3 and 5 together: one bad address takes the whole service down, and patch 0005 builds on 0003. Then 1, 2 and 6 (0006 builds on 0002): these problems oversell stock, lose sales or take money for an order that stays unpaid. Effort figures are estimates.
 
@@ -90,6 +90,7 @@ Start with 3 and 5 together: one bad address takes the whole service down, and p
 
 ## Not fixed
 
+- **The caller sets the price. Priority: high, about half a day.** `POST /orders` takes `UnitPriceCents` from the request, and `OrderService.CreateAsync` stores it and adds up the total from it. Nothing compares it with `products.price_cents`, and `order_lines` has no rule against a negative price. Anyone who can send that request can order at any price. The cure: read the prices from `products` on the server, and add a CHECK constraint. Read in the code, not tested.
 - **Double charge. Priority: high, about half a day.** Two pay requests for the same order at the same moment can both reach the payment provider, before and after fix 2. The cure is an idempotency key sent to the provider. Fix 6 does not prevent this: a customer who closes the page and pays again at once can still pay twice.
 - **Charged but not marked paid. Priority: high, about a day.** If the service stops or the update fails after the charge, the order stays "pending". Fix 6 covers only the closed page. With fix 2 the update needs a free connection of its own, so a full pool can now cause this too. A job that compares orders with the provider is needed.
 - **No index on `order_lines.product_id`. Priority: low, about 30 minutes.** Deleting one product took 1.6 seconds here (measured once), because PostgreSQL reads all 3,000,000 order lines to check that none uses it. It matters only if products are deleted; blocking new orders for a product is usually the better way. If you add the index, build it with `CONCURRENTLY`, as in finding 4.

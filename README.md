@@ -29,7 +29,7 @@ AI tools were used to write the service, the tests and the first draft of the re
 ## Reproduce everything
 
 Needs Docker, the .NET 10 SDK, git and Node 20 or later. Port 55439 must be free
-(for `node run.js` you can set `PG_PORT` instead). Took eight to ten minutes here on a busy laptop.
+(for `node run.js` you can set `PG_PORT` instead). Took eight to eleven minutes here on a busy laptop.
 
 ```
 node run.js
@@ -110,6 +110,7 @@ Run one test from `service/` with `dotnet test tests/Orders.Tests --filter F1` (
 
 - The service was written for the sample. A real system is larger and its
   problems are not labelled.
-- The database runs on one laptop in Docker, and the laptop was busy with other work. Timings on a server will differ; the plans and the
-  failure counts should not.
+- The database runs on one laptop in Docker, and the laptop was busy with other work. Timings on a server will differ; the plans
+  should not. Failure counts can move a little on a busy machine: in one later run, not saved here,
+  180 to 200 of the 200 messages were sent twice.
 - The payment provider and the message sender are stand-ins that wait and return.
