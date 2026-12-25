@@ -26,7 +26,8 @@ public static class Migrator
             // CREATE INDEX CONCURRENTLY cannot run inside a transaction.
             if (sql.StartsWith("-- no-transaction", StringComparison.Ordinal))
             {
-                await Exec(conn, sql);
+                // No time limit: a build stopped halfway leaves an invalid index.
+                await Exec(conn, sql, timeoutSeconds: 0);
             }
             else
             {
@@ -62,9 +63,9 @@ public static class Migrator
         Console.WriteLine("seeded");
     }
 
-    private static async Task Exec(NpgsqlConnection conn, string sql)
+    private static async Task Exec(NpgsqlConnection conn, string sql, int timeoutSeconds = 600)
     {
-        await using var cmd = new NpgsqlCommand(sql, conn) { CommandTimeout = 600 };
+        await using var cmd = new NpgsqlCommand(sql, conn) { CommandTimeout = timeoutSeconds };
         await cmd.ExecuteNonQueryAsync();
     }
 }

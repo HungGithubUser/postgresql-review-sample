@@ -59,7 +59,7 @@ Start with 3 and 5 together: one bad address takes the whole service down, and p
 
 **Fix.** `patches/0004`: an index on `(customer_id, created_at DESC)`, built with `CREATE INDEX CONCURRENTLY` so orders can still be written meanwhile. After: 26 pages read, 0.11 to 1.5 ms in the database.
 
-**Effort.** About 30 minutes. **Risk.** Low. The index took 1.1 to 2.6 seconds to build here and uses 60 MB beside a 176 MB table. It adds some cost to writes, not measured. If the build fails, PostgreSQL leaves an invalid index that queries do not use. The next migrate then stops with "already exists" and does not record the migration as done. Run `DROP INDEX CONCURRENTLY ix_orders_customer_id_created_at` and migrate again. Tested by cancelling the build: `evidence/after-f4-failed-build.txt`.
+**Effort.** About 30 minutes. **Risk.** Low here. On a much larger table, first check the free disk space (the index and its temporary sort files), build at a quiet hour, and look for long-running transactions: the build waits for them, though orders can still be written. Do not put a time limit on the build. The index took 1.1 to 2.6 seconds to build here and uses 60 MB beside a 176 MB table. It adds some cost to writes, not measured. If the build fails, PostgreSQL leaves an invalid index that queries do not use. The next migrate then stops with "already exists" and does not record the migration as done. Run `DROP INDEX CONCURRENTLY ix_orders_customer_id_created_at` and migrate again. Tested by cancelling the build: `evidence/after-f4-failed-build.txt`.
 
 ## Finding 5: one message that cannot be sent stops the service
 
@@ -69,7 +69,7 @@ Start with 3 and 5 together: one bad address takes the whole service down, and p
 
 **Fix.** `patches/0005`, on top of 0003: take, send and save one message at a time. A failed message is tried again after 1, 2, 4 and more minutes, ten times at most, with the error saved in the row (these waiting times and the limit were checked once by hand, not by a test in this repository). An error in the loop is logged and the loop goes on. After: 0 stops, the other 19 messages sent once each. With the lost connection, only the message being sent at that moment went out twice.
 
-**Effort.** About half a day. **Risk.** Medium. It adds three columns to `outbox_messages`; run the migration before the new code starts. The tenth try comes about 8.5 hours after the first. After that the message stays unsent, so somebody must watch for those rows, above all after a long outage at the mail provider. Receivers should still accept a repeat.
+**Effort.** About half a day. **Risk.** Medium. It adds three columns to `outbox_messages`; run the migration before the new code starts. That is quick, but it needs the table for itself for a moment. If it has to wait for a worker that is sending, new orders wait too, so it gives up after 2 seconds and can be run again. The tenth try comes about 8.5 hours after the first. After that the message stays unsent, so somebody must watch for those rows, above all after a long outage at the mail provider. Receivers should still accept a repeat.
 
 ## Finding 6: closing the page during payment leaves a charged order unpaid
 
@@ -92,7 +92,7 @@ Start with 3 and 5 together: one bad address takes the whole service down, and p
 
 - **Double charge. Priority: high, about half a day.** Two pay requests for the same order at the same moment can both reach the payment provider, before and after fix 2. The cure is an idempotency key sent to the provider. Fix 6 does not prevent this: a customer who closes the page and pays again at once can still pay twice.
 - **Charged but not marked paid. Priority: high, about a day.** If the service stops or the update fails after the charge, the order stays "pending". Fix 6 covers only the closed page. With fix 2 the update needs a free connection of its own, so a full pool can now cause this too. A job that compares orders with the provider is needed.
-- **No index on `order_lines.product_id`. Priority: low, about 30 minutes.** Deleting one product took 1.6 seconds here (measured once), because PostgreSQL reads all 3,000,000 order lines to check that none uses it. It matters only if products are deleted; blocking new orders for a product is usually the better way.
+- **No index on `order_lines.product_id`. Priority: low, about 30 minutes.** Deleting one product took 1.6 seconds here (measured once), because PostgreSQL reads all 3,000,000 order lines to check that none uses it. It matters only if products are deleted; blocking new orders for a product is usually the better way. If you add the index, build it with `CONCURRENTLY`, as in finding 4.
 
 ## Not checked
 

@@ -98,7 +98,7 @@ dotnet test tests/Orders.Tests --no-build
 docker exec pg-sample-report psql -U orders -d orders -f order-history.sql
 ```
 
-Remove the database afterwards with `docker rm -f pg-sample-report`.
+Remove the database afterwards with `docker rm -f -v pg-sample-report` (`-v` also deletes its data volume).
 
 If you downloaded this folder without git and it sits inside another git repository, `git apply` skips
 the patches without an error. Run `git init` in this folder first.

@@ -3,7 +3,7 @@
 // and after the six patches, and checks the numbers against expected-ranges.json.
 //
 //   node run.js          everything (up to ten minutes)
-//   node run.js down     remove the database container
+//   node run.js down     remove the database container and its data
 //
 // Needs: Docker, the .NET 10 SDK, git, Node 20 or later.
 // If docker is not on PATH, set the environment variable DOCKER, for example to: wsl -d Ubuntu docker
@@ -33,7 +33,7 @@ const say = (m) => console.log(`[${new Date().toISOString().slice(11, 19)}] ${m}
 const clean = (text) => text.split(root).join('.').split(root.replace(/\\/g, '/')).join('.');
 
 function up() {
-  dk(['rm', '-f', container], { allowFail: true });
+  dk(['rm', '-f', '-v', container], { allowFail: true });
   dk(['run', '-d', '--name', container, '-e', 'POSTGRES_USER=orders', '-e', 'POSTGRES_PASSWORD=local_sample_only',
     '-e', 'POSTGRES_DB=orders', '-p', `127.0.0.1:${port}:5432`, 'postgres:18']);
   for (let i = 0; i < 60; i++) {
@@ -141,7 +141,7 @@ function summarise(all) {
 }
 
 function main() {
-  if (process.argv[2] === 'down') { dk(['rm', '-f', container], { allowFail: true }); return; }
+  if (process.argv[2] === 'down') { dk(['rm', '-f', '-v', container], { allowFail: true }); return; }
   fs.mkdirSync(evidence, { recursive: true });
   say('start PostgreSQL 18 in Docker');
   up();

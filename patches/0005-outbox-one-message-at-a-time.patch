@@ -1,10 +1,13 @@
 diff --git a/service/src/Orders.Api/Db/migrations/003_outbox_attempts.sql b/service/src/Orders.Api/Db/migrations/003_outbox_attempts.sql
 new file mode 100644
-index 0000000..04e33c0
+index 0000000..0000001
 --- /dev/null
 +++ b/service/src/Orders.Api/Db/migrations/003_outbox_attempts.sql
-@@ -0,0 +1,5 @@
-+-- Run this before the new code starts. Adding these columns does not rewrite the table.
+@@ -0,0 +1,8 @@
++-- Run this before the new code starts. Adding these columns does not rewrite the table, but it needs
++-- the table for itself for a moment. While it waits for a running transaction, every new order waits
++-- behind it. So give up after 2 seconds; nothing has changed then, and you can migrate again.
++SET LOCAL lock_timeout = '2s';
 +ALTER TABLE outbox_messages
 +    ADD COLUMN attempts        integer NOT NULL DEFAULT 0,
 +    ADD COLUMN next_attempt_at timestamptz,
