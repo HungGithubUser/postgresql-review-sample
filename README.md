@@ -29,7 +29,8 @@ AI tools were used to write the service, the tests and the first draft of the re
 ## Reproduce everything
 
 Needs Docker, the .NET 10 SDK, git and Node 20 or later. Port 55439 must be free
-(for `node run.js` you can set `PG_PORT` instead). Took eight to eleven minutes here on a busy laptop.
+(for `node run.js` you can set `PG_PORT` instead). Took eight to eleven minutes here on a busy laptop,
+and about five on a GitHub machine.
 
 ```
 node run.js
@@ -44,6 +45,8 @@ It starts PostgreSQL 18 in a container named `pg-sample-report`, creates the tab
 4. saves the query plan for finding 4 each time,
 5. makes the index build of patch 0004 fail, and checks that the next migrate does not record it as done,
 6. writes `evidence/summary.md`.
+
+The run replaces the saved output in `evidence/`; `git checkout evidence` brings it back.
 
 The last line is `RESULT: PASS` when every number is inside `expected-ranges.json`.
 Remove the container afterwards with `node run.js down`.
@@ -98,13 +101,14 @@ dotnet test tests/Orders.Tests --no-build
 docker exec pg-sample-report psql -U orders -d orders -f order-history.sql
 ```
 
-Remove the database afterwards with `docker rm -f -v pg-sample-report` (`-v` also deletes its data volume).
+Run one test from `service/` with `dotnet test tests/Orders.Tests --filter F1` (or F2 to F6).
+
+When you are done, remove the database with `docker rm -f -v pg-sample-report` (`-v` also deletes its data volume).
 
 If you downloaded this folder without git and it sits inside another git repository, `git apply` skips
 the patches without an error. Run `git init` in this folder first.
 
 Patches 0001 to 0004 can each be applied on their own. 0005 needs 0003 first, and 0006 needs 0002 first.
-Run one test from `service/` with `dotnet test tests/Orders.Tests --filter F1` (or F2 to F6).
 
 ## Limits of this sample
 
